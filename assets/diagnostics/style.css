@@ -1,0 +1,8 @@
+:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #141820; color: #eef2f8; }
+body { margin: 0; padding: 1rem; }
+main { max-width: 38rem; margin: 2rem auto; }
+h1 { font-size: 1.25rem; }
+output { display: block; font-size: clamp(2rem, 12vw, 5rem); overflow-wrap: anywhere; }
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .75rem; }
+dd { margin: 0; overflow-wrap: anywhere; font-family: monospace; }
+dt { color: #b6c4d6; }

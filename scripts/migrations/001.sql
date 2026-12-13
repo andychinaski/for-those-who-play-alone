@@ -1,0 +1,5 @@
+CREATE TABLE sessions (id TEXT PRIMARY KEY NOT NULL, game TEXT NOT NULL, created_at TEXT NOT NULL) STRICT;
+CREATE TABLE matches (id TEXT PRIMARY KEY NOT NULL, session_id TEXT NOT NULL REFERENCES sessions(id), number INTEGER NOT NULL CHECK(number > 0), version INTEGER NOT NULL CHECK(version >= 0), state_json TEXT NOT NULL CHECK(json_valid(state_json)), created_at TEXT NOT NULL, closed_at TEXT, UNIQUE(session_id, number)) STRICT;
+CREATE UNIQUE INDEX one_active_match ON matches(session_id) WHERE closed_at IS NULL;
+CREATE TABLE requests (id TEXT PRIMARY KEY NOT NULL, fingerprint TEXT NOT NULL, http_status INTEGER NOT NULL, response_json TEXT NOT NULL CHECK(json_valid(response_json)), created_at TEXT NOT NULL) STRICT;
+CREATE TABLE actions (match_id TEXT NOT NULL REFERENCES matches(id), version INTEGER NOT NULL CHECK(version > 0), request_id TEXT NOT NULL UNIQUE REFERENCES requests(id), action_json TEXT NOT NULL CHECK(json_valid(action_json)), created_at TEXT NOT NULL, PRIMARY KEY(match_id, version)) STRICT;

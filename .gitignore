@@ -17,6 +17,7 @@ test-results/
 
 # Local game state, private hands and session exports
 /runtime/
+control.key
 /data/local/
 *.sqlite
 *.sqlite3
