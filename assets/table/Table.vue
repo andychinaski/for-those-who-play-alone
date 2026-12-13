@@ -69,7 +69,7 @@ async function send() {
   <div v-if="data && game" class="layout">
     <section>
       <div class="row">
-        <h1>{{ game[0] }}</h1><small>Версия <span id="version">{{ data.version }}</span></small>
+        <h1>{{ game[0] }}</h1>
       </div>
       <div class="felt">
         <div class="row">
@@ -94,7 +94,7 @@ async function send() {
       </div>
       <p class="last">Последний ход · {{ history.at(-1)?.events.map(describe).join(', ') || 'Ходов пока нет' }}</p>
     </section>
-    <aside>
+    <aside class="details">
       <details :open="wide" class="history">
         <summary>История ходов</summary>
         <p v-if="!history.length">Ходов пока нет</p>
@@ -105,6 +105,7 @@ async function send() {
       <details>
         <summary>Диагностика</summary>
         <dl>
+          <dt>Версия</dt><dd id="version">{{ data.version }}</dd>
           <dt>Версия приложения</dt><dd>{{ message.appVersion }}</dd>
           <dt>Сессия</dt><dd id="sessionId">{{ sessionId }}</dd>
           <dt>Партия</dt><dd id="matchId">{{ data.matchId }}</dd>
