@@ -1,0 +1,53 @@
+# Node dependencies and local package caches
+node_modules/
+.npm/
+.pnpm-store/
+
+# Vue, Vite and build output
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Test output
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# Local game state, private hands and session exports
+/runtime/
+/data/local/
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Server processes, logs and temporary files
+*.pid
+*.pid.lock
+*.log
+logs/
+/tmp/
+.cache/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+
+# Editor and OS files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/tasks.json
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
