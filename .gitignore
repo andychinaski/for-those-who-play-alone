@@ -9,6 +9,13 @@ build/
 .vite/
 *.tsbuildinfo
 
+# Local roadmap, stage briefs and checks
+/docs/
+/roadmap.md
+/G[0-9]*.md
+/tests/
+/checks/
+
 # Test output
 coverage/
 .nyc_output/
@@ -17,7 +24,7 @@ test-results/
 
 # Local game state, private hands and session exports
 /runtime/
-control.key
+*.key
 /data/local/
 *.sqlite
 *.sqlite3

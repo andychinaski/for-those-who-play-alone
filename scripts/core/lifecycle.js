@@ -12,14 +12,18 @@ export class CommandError extends Error {
   constructor(code,message,exitCode) { super(message); Object.assign(this,{code,exitCode}); }
 }
 const problem = (code,message,exitCode=1) => new CommandError(code,message,exitCode);
-export async function request(config,path,deadline,{body,key}={}) {
+export async function request(config,path,deadline,{body,key,model}={}) {
   const remaining = deadline - Date.now();
   if (remaining <= 0) throw problem('TIMEOUT','Command timed out',3);
   const signal = AbortSignal.timeout(remaining);
   try {
     const req = httpRequest(config.url + path, {
       method:body === undefined ? 'GET' : 'POST',
-      headers:body === undefined ? {} : {'Content-Type':'application/json','X-GM-Control':key.toString('hex')},
+      headers:{
+        ...(body && {'Content-Type':'application/json'}),
+        ...(key && {'X-GM-Control':key.toString('hex')}),
+        ...(model && {'X-GM-Model':model})
+      },
       signal
     });
     const res = await new Promise((resolve,reject) => {
@@ -77,7 +81,8 @@ export async function lifecycle(command,config,deadline) {
     const port = await installFile(config.dataDir,'port',String(config.port));
     if (port.toString() !== String(config.port))
       throw problem('PORT_MISMATCH','Data directory is assigned to another port',4);
-    await installFile(config.dataDir,'control.key',randomBytes(32));
+    for (const name of ['control.key','human.key','model.key'])
+      await installFile(config.dataDir,name,randomBytes(32));
   }
   key = await readKey(config);
   let current = await probe(config,key,deadline);

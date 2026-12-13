@@ -1,61 +1,131 @@
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID, createHash, randomInt } from 'node:crypto';
 import { games } from './registry.js';
+
 export class GameError extends Error {
-  constructor(code, status, message, extra = {}) { super(message); Object.assign(this, { code, status, extra }); }
+  constructor(code, status, message, extra = {}) { super(message); Object.assign(this, {code,status,extra}); }
 }
-const fail = (code, status, message, extra) => { throw new GameError(code, status, message, extra); };
-const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
+const fail = (code,status,message,extra) => { throw new GameError(code,status,message,extra); };
+const denied = () => fail('FORBIDDEN',403,'Нет доступа');
+const invalid = () => fail('INVALID_ACTION',422,'Действие недоступно');
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.keys(value).sort().map(k => [k,canonical(value[k])]));
+}
+const players = ['human','model'];
+
 export class GameMaster {
-  constructor(db, url, publish = () => {}) { this.db = db; this.url = url; this.publish = publish; }
-  state(id) {
-    const row = this.db.prepare('SELECT s.id sessionId, s.game, m.id matchId, m.version, m.state_json FROM sessions s JOIN matches m ON m.session_id=s.id AND m.closed_at IS NULL WHERE s.id=?').get(id);
-    if (!row) fail('SESSION_NOT_FOUND', 404, 'Сессия не найдена');
-    return { sessionId: row.sessionId, matchId: row.matchId, game: row.game, version: row.version, state: games[row.game].getPublicView(JSON.parse(row.state_json)), viewUrl: `${this.url}/s/${row.sessionId}` };
+  constructor(db,url,publish = () => {},registry = games,rng = randomInt) {
+    Object.assign(this,{db,url,publish,registry,rng});
   }
-  sessions() { return this.db.prepare('SELECT s.id sessionId, s.game, m.id matchId FROM sessions s JOIN matches m ON m.session_id=s.id AND m.closed_at IS NULL ORDER BY s.created_at').all().map(row => ({...row, viewUrl:`${this.url}/s/${row.sessionId}`})); }
-  change(kind, sessionId, body) {
-    const { requestId, ...content } = body;
-    const fingerprint = createHash('sha256').update(JSON.stringify(canonical({ method: 'POST', path: kind === 'create' ? '/api/v1/sessions' : `/api/v1/sessions/${sessionId}/${kind === 'action' ? 'actions' : 'rematch'}`, content }))).digest('hex');
+  module(id) {
+    if (!Object.hasOwn(this.registry,id)) fail('UNKNOWN_GAME',404,'Неизвестный модуль');
+    return this.registry[id];
+  }
+  current(id) {
+    const row = this.db.prepare(`SELECT s.game,s.chat,m.* FROM sessions s JOIN matches m
+      ON m.session_id=s.id AND m.closed_at IS NULL WHERE s.id=?`).get(id);
+    if (!row || !Object.hasOwn(this.registry,row.game)) fail('SESSION_NOT_FOUND',404,'Сессия не найдена');
+    return row;
+  }
+  requireViewer(viewer) {
+    if (!players.includes(viewer)) denied();
+    return viewer;
+  }
+  state(id,viewer) {
+    const row = this.current(id);
+    const game = this.module(row.game);
+    this.requireViewer(viewer);
+    const state = JSON.parse(row.state_json);
+    return {sessionId:id,matchId:row.id,game:row.game,version:row.version,
+      state:game.getView(state,viewer),viewUrl:this.url+'/s/'+id,
+      viewer,chat:Boolean(row.chat),settings:JSON.parse(row.settings_json),
+      result:JSON.parse(row.result_json),legal:game.getLegalActions(state,viewer)};
+  }
+  legal(id,viewer) {
+    const row = this.current(id);
+    const game = this.module(row.game);
+    return game.getLegalActions(JSON.parse(row.state_json),this.requireViewer(viewer));
+  }
+  history(id,viewer,limit) {
+    const row = this.current(id);
+    this.requireViewer(viewer);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) fail('INVALID_LIMIT',400,'Ожидается от 1 до 100 записей');
+    return this.db.prepare(`SELECT version,actor,events_json FROM actions WHERE match_id=?
+      ORDER BY version DESC LIMIT ?`).all(row.id,limit).reverse()
+      .map(({version,actor,events_json}) => ({version,actor,events:JSON.parse(events_json)}));
+  }
+  sessions() {
+    return this.db.prepare(`SELECT s.id sessionId,s.game,m.id matchId FROM sessions s JOIN matches m
+      ON m.session_id=s.id AND m.closed_at IS NULL ORDER BY s.created_at`).all()
+      .filter(row => Object.hasOwn(this.registry,row.game))
+      .map(row => ({...row,viewUrl:this.url+'/s/'+row.sessionId}));
+  }
+  change(kind,id,body,viewer) {
+    const {requestId,...content} = body;
+    const create = kind === 'create';
+    const path = '/api/v1/sessions'+(create ? '' : '/'+id+'/'+(kind === 'action' ? 'actions' : kind));
+    const fingerprint = createHash('sha256').update(JSON.stringify(canonical({method:'POST',path,content}))).digest('hex');
     const db = this.db;
-    let data, status, replay = false;
+    const status = create ? 201 : 200;
+    let data;
     db.exec('BEGIN IMMEDIATE');
     try {
-      const existing = db.prepare('SELECT * FROM requests WHERE id=?').get(requestId);
-      if (existing) {
-        if (existing.fingerprint !== fingerprint) fail('REQUEST_ID_REUSED', 409, 'Идентификатор запроса уже использован');
-        data = JSON.parse(existing.response_json); status = existing.http_status; replay = true;
-      } else {
-        const now = new Date().toISOString();
-        if (kind === 'create') {
-          if (!Object.hasOwn(games, body.game)) fail('UNKNOWN_GAME', 404, 'Неизвестный модуль');
-          sessionId = randomUUID(); const matchId = randomUUID();
-          db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(sessionId, body.game, now);
-          db.prepare('INSERT INTO matches VALUES (?,?,1,0,?,?,NULL)').run(matchId, sessionId, JSON.stringify(games[body.game].init()), now);
-          data = this.state(sessionId); status = 201;
-        } else {
-          const current = this.state(sessionId);
-          if (current.matchId !== body.matchId) fail('MATCH_CONFLICT', 409, 'Партия изменилась');
-          if (current.version !== body.expectedVersion) fail('VERSION_CONFLICT', 409, 'Состояние уже изменилось', {currentVersion:current.version});
-          const row = db.prepare('SELECT * FROM matches WHERE id=?').get(current.matchId);
-          if (kind === 'action') {
-            const game = games[current.game], state = JSON.parse(row.state_json);
-            if (!game.validateAction(state, body.action)) fail('INVALID_ACTION', 422, 'Недопустимое действие');
-            const next = game.applyAction(state);
-            if (!Number.isSafeInteger(next.value) || next.value !== state.value + 1) throw new Error('Invalid game state');
-            const updated = db.prepare('UPDATE matches SET state_json=?, version=version+1 WHERE id=? AND version=? AND closed_at IS NULL').run(JSON.stringify(next), row.id, row.version);
-            if (updated.changes !== 1) fail('VERSION_CONFLICT', 409, 'Состояние уже изменилось');
-          } else {
-            db.prepare('UPDATE matches SET closed_at=? WHERE id=? AND closed_at IS NULL').run(now, row.id);
-            db.prepare('INSERT INTO matches VALUES (?,?,?,0,?,?,NULL)').run(randomUUID(), sessionId, row.number + 1, JSON.stringify(games[current.game].init()), now);
-          }
-          data = this.state(sessionId); status = 200;
-        }
-        db.prepare('INSERT INTO requests VALUES (?,?,?,?,?)').run(requestId, fingerprint, status, JSON.stringify(data), now);
-        if (kind === 'action') db.prepare('INSERT INTO actions VALUES (?,?,?,?,?)').run(data.matchId, data.version, requestId, JSON.stringify(body.action), now);
+      const row = create ? null : this.current(id);
+      const game = this.module(create ? body.game : row.game);
+      this.requireViewer(viewer);
+      if (create && viewer === 'human') denied();
+      const relay = kind === 'relay';
+      if (relay && (viewer !== 'model' || !row.chat || !game.publicActions?.includes(body.action.type))) denied();
+      const actor = relay ? 'human' : viewer;
+      const previous = db.prepare('SELECT actor,fingerprint,http_status FROM requests WHERE id=?').get(requestId);
+      if (previous) {
+        if (previous.actor !== viewer || previous.fingerprint !== fingerprint)
+          fail('REQUEST_ID_REUSED',409,'Идентификатор запроса уже использован');
+        const saved = db.prepare('SELECT response_json FROM requests WHERE id=?').get(requestId);
+        db.exec('COMMIT');
+        return {data:JSON.parse(saved.response_json),status:previous.http_status,replay:true};
       }
+      const now = new Date().toISOString();
+      if (row && row.id !== body.matchId) fail('MATCH_CONFLICT',409,'Партия изменилась');
+      if (row && row.version !== body.expectedVersion)
+        fail('VERSION_CONFLICT',409,'Состояние уже изменилось',{currentVersion:row.version});
+      let events;
+      if (create || kind === 'rematch') {
+        const settings = create ? body.settings ?? {} : JSON.parse(row.settings_json);
+        if (!game.validSettings(settings)) fail('INVALID_SETTINGS',400,'Неверные настройки');
+        const prior = row && JSON.parse(row.result_json);
+        const state = game.init(settings,players,this.rng,prior);
+        game.assertState(state);
+        if (create) {
+          id = randomUUID();
+          db.prepare('INSERT INTO sessions(id,game,created_at,chat) VALUES (?,?,?,?)')
+            .run(id,body.game,now,Number(body.chat ?? false));
+        } else {
+          const result = prior.status === 'active' ? {status:'interrupted'} : prior;
+          db.prepare('UPDATE matches SET closed_at=?,result_json=? WHERE id=?').run(now,JSON.stringify(result),row.id);
+        }
+        db.prepare(`INSERT INTO matches(id,session_id,number,version,state_json,created_at,settings_json,result_json)
+          VALUES (?,?,?,0,?,?,?,?)`).run(randomUUID(),id,(row?.number ?? 0)+1,JSON.stringify(state),now,
+            JSON.stringify(settings),JSON.stringify(game.getResult(state)));
+      } else {
+        const state = JSON.parse(row.state_json);
+        if (JSON.parse(row.result_json).status !== 'active' || !game.validateAction(state,actor,body.action)) invalid();
+        const next = game.applyAction(state,actor,body.action);
+        game.assertState(next.state,state);
+        events = next.events;
+        const update = db.prepare(`UPDATE matches SET state_json=?,result_json=?,version=version+1
+          WHERE id=? AND version=? AND closed_at IS NULL`).run(JSON.stringify(next.state),
+            JSON.stringify(game.getResult(next.state)),row.id,row.version);
+        if (update.changes !== 1) fail('VERSION_CONFLICT',409,'Состояние уже изменилось');
+      }
+      data = relay ? {sessionId:id,matchId:row.id,version:row.version+1} : this.state(id,viewer);
+      db.prepare('INSERT INTO requests VALUES (?,?,?,?,?,?)').run(requestId,fingerprint,status,JSON.stringify(data),now,viewer);
+      if (events) db.prepare('INSERT INTO actions VALUES (?,?,?,?,?,?,?)').run(data.matchId,data.version,
+        requestId,JSON.stringify(body.action),now,actor,JSON.stringify(events));
       db.exec('COMMIT');
     } catch (error) { db.exec('ROLLBACK'); throw error; }
-    if (!replay) { try { this.publish(sessionId, data); } catch { /* A committed change remains successful. */ } }
-    return { data, status, replay };
+    this.publish(id);
+    return {data,status,replay:false};
   }
 }

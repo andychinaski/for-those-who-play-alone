@@ -1,13 +1,14 @@
 import { WebSocketServer } from 'ws';
 import { randomUUID } from 'node:crypto';
+import { appVersion } from '../core/config.js';
 
-export function attachLive(server, {config, getGame, bootId}) {
+export function attachLive(server, {config, access, getGame, bootId}) {
   const wss = new WebSocketServer({noServer:true, maxPayload:1024});
   const subscribers = new Map();
   function send(ws, data) {
     try {
       if (ws.bufferedAmount > 65536) return ws.terminate();
-      ws.send(JSON.stringify({type:'snapshot',bootId,connectionId:ws.connectionId,data}),
+      ws.send(JSON.stringify({type:'snapshot',bootId,appVersion,connectionId:ws.connectionId,data}),
         err => { if (err) ws.terminate(); });
     } catch { ws.terminate(); }
   }
@@ -21,7 +22,9 @@ export function attachLive(server, {config, getGame, bootId}) {
     if (!match) return reject('404 Not Found');
     const id = match[1].toLowerCase();
     let data;
-    try { data = game.state(id); } catch (err) {
+    const viewer = access.viewer(req,id);
+    try { data = game.state(id,viewer); } catch (err) {
+      if (err.status === 403) return reject('403 Forbidden');
       return reject(err.status === 404 ? '404 Not Found' : '500 Internal Server Error');
     }
     wss.handleUpgrade(req,socket,head,ws => {
@@ -29,6 +32,7 @@ export function attachLive(server, {config, getGame, bootId}) {
       subscribers.set(id,group);
       group.add(ws);
       ws.connectionId = randomUUID();
+      ws.viewer = viewer;
       ws.on('error', () => ws.terminate());
       ws.on('message', () => ws.close(1008, 'Read only'));
       ws.once('close', () => {
@@ -40,7 +44,12 @@ export function attachLive(server, {config, getGame, bootId}) {
   });
   return {
     count: () => wss.clients.size,
-    publish(id,data) { for (const ws of subscribers.get(id) ?? []) send(ws,data); },
+    publish(id) {
+      for (const ws of subscribers.get(id) ?? []) {
+        try { send(ws,getGame().state(id,ws.viewer)); }
+        catch { ws.terminate(); }
+      }
+    },
     close() {
       for (const ws of wss.clients) ws.close(1001, 'Server stopping');
       const timer = setTimeout(() => {
