@@ -4,10 +4,11 @@ import {useLive} from '../live.js';
 import GameHeader from '../components/GameHeader.vue';
 import Statistics from '../components/Statistics.vue';
 import StatusLine from '../components/StatusLine.vue';
+import GameDetails from '../components/GameDetails.vue';
 import Card from '../components/Card.vue';
 import suits from '../../assets/icons/suits.svg';
 
-const {message,connection} = useLive();
+const {message,connection,history,historyError} = useLive();
 const data = computed(()=>message.value?.data);
 const state = computed(()=>data.value?.state);
 const connectionText = {loading:'Подключение…',offline:'Нет связи. Переподключение…',missing:'Сессия не найдена'};
@@ -40,7 +41,7 @@ function fan(i,n) {
 </script>
 <template>
   <GameHeader game="Дурак" :subtitle="state && (state.transfer ? 'Подкидной / Переводной' : 'Подкидной')"/>
-  <template v-if="state">
+  <section class="felt" v-if="state" aria-label="Игровой стол">
     <aside class="sidebar">
       <Statistics v-if="data.stats" :stats="data.stats"/>
       <div class="stock">
@@ -70,6 +71,8 @@ function fan(i,n) {
       <Card v-for="card in hand" :card="card" :key="card" :class="{legal:playable.size<hand.length && playable.has(card)}"/>
     </section>
     <StatusLine>{{ hint }}</StatusLine>
-  </template>
+  </section>
   <StatusLine v-else>{{ connectionText[connection] }}</StatusLine>
+  <GameDetails v-if="data" :message="message" :connection="connection"
+    :history="history" :history-error="historyError"/>
 </template>

@@ -13,8 +13,12 @@ const snapshot={
       {id:1,attack:'9C',defense:'9D'},{id:2,attack:'KC',defense:'AC'}]},
   legal:[{type:'finish'},{type:'throw_in',card:'AD'}],result:{status:'active'}
 };
-const getGame=()=>({current(){},state:()=>snapshot,history:()=>[]});
-const options={config,access:{viewer:()=> 'human'},getGame};
+const moves = [
+  {type:'attack',card:'9C'}, {type:'defend',card:'9D',target:1},
+  {type:'throw_in',card:'KC'}, {type:'defend',card:'AC',target:2}
+].map((event,i)=>({version:i+1,actor:i%2?'model':'human',events:[event]}));
+const getGame=()=>({current(){},state:()=>snapshot,history:()=>moves});
+const options={config,bootId:sessionId,access:{viewer:()=> 'human'},getGame};
 const handler=httpHandler({...options,key:Buffer.alloc(32)});
 const server=createServer((req,res)=>{
   const path=req.url.split('?')[0];

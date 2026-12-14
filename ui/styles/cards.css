@@ -7,22 +7,35 @@
 .card image {mix-blend-mode:multiply}
 .red {fill:var(--red)}
 .back {background:url('../../assets/cards/back.svg') center/100% 100%}
-.sidebar {position:absolute;top:17%;left:3%;width:11.5%;font-size:max(14px,1.46cqw)}
+.board .felt {
+  display:grid;
+  grid-template-columns:19% minmax(0,62%) 19%;
+  grid-template-areas:"side opponent ." "side field ." "hand hand hand" "hint hint hint";
+  align-items:center;
+  justify-items:center;
+  row-gap:1.1cqw;
+  padding:1.2cqw 0 2cqw;
+}
+.sidebar {grid-area:side;width:76%;font-size:max(14px,1.46cqw)}
+.opponent {grid-area:opponent}
+.field {grid-area:field}
+.hand {grid-area:hand}
+.felt .status {grid-area:hint}
 .statistics dl {margin-block:var(--s2);padding-block:var(--s2);border-block:var(--line)}
 .statistics dd {display:flex;justify-content:space-between;margin-top:var(--s1)}
 .stock {text-align:center}
-.pile {height:11cqw;position:relative;--card:5.9cqw}
-.pile .card {position:absolute;left:64%;top:16%;transform:rotate(22deg)}
-.pile .back {left:12%;top:8%;transform:rotate(-5deg);box-shadow:-.45cqw .4cqw #857651,-.8cqw .75cqw #5a5038,0 1cqw 1cqw #000b}
+.pile {height:11.5cqw;width:13cqw;position:relative;--card:5.9cqw}
+.pile .card {position:absolute;left:56%;top:16%;transform:rotate(22deg)}
+.pile .back {left:5%;top:8%;transform:rotate(-5deg);box-shadow:-.45cqw .4cqw #857651,-.8cqw .75cqw #5a5038,0 1cqw 1cqw #000b}
 .trump {margin-top:var(--s2);padding:.5cqw}
 .trump svg {width:1.15em;height:1.15em;fill:var(--cream)}
 .trump svg.red {fill:#ed5848}
-.opponent {height:13.1cqw;text-align:center;padding-top:1.15cqw}
+.opponent {min-height:12.4cqw;text-align:center;padding-bottom:1.6cqw}
 .fan,.hand {display:flex;justify-content:center;align-items:center}
 .fan {--card:5.4cqw;margin-top:.85cqw}
 .fan .card+.card {margin-left:calc(-1 * var(--card) * (1 - 3.5 / max(4,var(--count))))}
 .field {
-  position:relative;display:flex;width:62%;height:19.2cqw;justify-content:center;align-items:center;
+  position:relative;display:flex;width:100%;min-height:19.2cqw;justify-content:center;align-items:center;
   gap:var(--s4);--card:min(7.25cqw,33cqw / max(1,var(--pairs)));
 }
 .field::before {
@@ -35,21 +48,28 @@
 .hand {--card:7.15cqw;min-height:13.8cqw;width:94%;flex-wrap:wrap;row-gap:12px}
 .hand .card+.card {margin-left:clamp(calc(-.64 * var(--card)),calc((74cqw - var(--card)) / max(1,var(--count) - 1) - var(--card)),-.5cqw)}
 .hand .legal {transform:translateY(-5%);outline:2px solid var(--gold)}
-.board .status {min-height:3.6cqw;width:max-content;max-width:94%;min-width:45%;background:#00301ccc}
-@media(min-width:851px) and (aspect-ratio > 6/5) {
+.board .status {min-height:max(36px,3.6cqw);width:max-content;max-width:94%;min-width:45%;background:#00301ccc}
+@container (min-width:781px) {
   .field {justify-content:flex-start;padding-left:clamp(2cqw, calc(17cqw - 4cqw * var(--pairs)), 9cqw)}
   .pair {flex:none}
 }
-@media(max-width:850px),(max-aspect-ratio:6/5) {
-  .sidebar {position:static;width:92%;display:flex;align-items:center;justify-content:space-between}
-  .statistics {min-width:35%}
+@container (max-width:780px) {
+  .board .felt {
+    grid-template-columns:100%;
+    grid-template-areas:"side" "opponent" "field" "hand" "hint";
+    row-gap:12px;
+    padding:14px 0;
+  }
+  .sidebar {width:92%;display:grid;grid-template-columns:35% 62%;justify-content:space-between;align-items:center}
   .statistics dl {margin-bottom:0}
-  .stock {width:54%;position:relative;padding-left:22%;display:grid;gap:4px}
-  .pile {--card:10cqw;position:absolute;left:0;width:16cqw;top:0}
-  .opponent {height:auto;padding:0}
-  .fan {--card:min(10cqw,60px);margin-block:8px}
-  .field {width:94%;min-height:34cqw;height:auto;flex-wrap:wrap;padding:10px;--card:clamp(42px,14cqw,88px)}
-  .field::before {transform:none;inset:0;border-radius:20px}
-  .hand {--card:min(16cqw,96px);min-height:23cqw}
+  .stock {display:grid;grid-template-columns:44% 56%;align-items:center;row-gap:4px}
+  .pile {grid-area:1/1/3/2;--card:min(10cqw,52px);height:calc(1.95 * var(--card));width:calc(2.15 * var(--card));justify-self:center}
+  .stock .trump {grid-column:2}
+  .opponent {min-height:0;padding-bottom:2cqw}
+  .fan {--card:min(10cqw,52px);margin-top:7px}
+  .field {width:94%;min-height:min(34cqw,162px);flex-wrap:wrap;padding:10px;--card:clamp(39px,14cqw,74px)}
+  .field::before {transform:none;inset:0;border-radius:16px}
+  .hand {--card:min(16cqw,74px);min-height:calc(var(--card)*1.6)}
   .hand .card+.card {margin-left:clamp(calc(-.58 * var(--card)),calc((90cqw - var(--card)) / max(1,var(--count) - 1) - var(--card)),-.6cqw)}
+  .board .status {padding:8px 14px}
 }

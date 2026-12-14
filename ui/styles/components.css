@@ -4,8 +4,9 @@ body {background:#06100d}
 #app {container-type:inline-size}
 .stage {
   position:relative;
-  width:min(100%,177.78dvh);
-  aspect-ratio:16/9;
+  width:min(var(--stage-width),94%);
+  margin-inline:auto;
+  padding-bottom:24px;
   container-type:inline-size;
   display:flex;
   flex-direction:column;
@@ -13,15 +14,13 @@ body {background:#06100d}
 }
 .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .mast {
-  display:flex;align-items:center;width:100%;height:4.6cqw;
-  gap:var(--s4);padding:0 var(--s6) 0 var(--s8);position:relative;
+  display:flex;align-items:center;width:100%;min-height:clamp(60px,7cqw,76px);margin-bottom:var(--s3);
+  gap:var(--s4);padding:0 var(--s2);position:relative;
 }
 .mast::after,.setting::after {
   content:"";position:absolute;bottom:0;left:0;right:0;height:1px;
   background:linear-gradient(90deg,transparent,#f4d9a39c 22% 78%,transparent);
 }
-.menu .mast {height:5.25cqw}
-.board .mast {height:4.25cqw}
 .game-name,.subtitle {border-left:var(--edge);padding-left:var(--s4);display:flex;gap:var(--s3);align-items:center}
 .game-name img {width:1.2em}
 .locale,.trump,.setting dd>span,.status {
@@ -65,7 +64,7 @@ h1::before,h1::after {
 .ornament {display:flex;align-items:center;gap:.22em;color:var(--gold);font:normal var(--small)/1.4 serif}
 .ornament::before,.ornament::after {width:3.3cqw}
 .menu .status {margin-top:4cqw;width:72%;min-height:5.5cqw;background:#13181999;border-radius:var(--radius)}
-footer {margin:auto;display:flex;align-items:center;gap:var(--s4);color:#e6dfd3}
+footer {margin:var(--s8) auto 0;display:flex;align-items:center;gap:var(--s4);color:#e6dfd3}
 footer::before,footer::after {width:25cqw;opacity:.62}
 .rules h1 {height:8.75cqw}
 .settings {width:69%}
@@ -76,8 +75,10 @@ footer::before,footer::after {width:25cqw;opacity:.62}
 .setting .active {background:var(--selected);color:var(--ink);font-weight:bold;text-shadow:none;box-shadow:0 .3em .6em #0005}
 .setting dd>span:only-child {flex:0 1 77%;margin-inline:auto}
 .rules .status {margin-top:4.75cqw;font-size:max(16px,1.85cqw)}
-@media(max-width:850px),(max-aspect-ratio:6/5) {
-  .stage {aspect-ratio:auto;min-height:100dvh;justify-content:space-between;gap:16px;padding-bottom:18px}
+@container (max-width:680px) {
+  .rules .felt {padding:16px 0;gap:16px}
+  .menu h1,.rules h1 {height:auto}
+  .menu h1,.menu .status {margin-block:18px}
   .mast,.menu .mast,.board .mast {height:auto;min-height:56px;flex-wrap:wrap;padding-block:10px}
   .subtitle {order:4;flex-basis:100%;border:0;padding:0}
   .catalog {grid-template-columns:repeat(2,1fr);gap:12px;max-width:560px}
@@ -86,7 +87,28 @@ footer::before,footer::after {width:25cqw;opacity:.62}
   .settings {width:90%}
   .setting {padding-block:12px;gap:8px;grid-template-columns:1fr}
   .setting dd>span {padding:8px 4px}
-  .status,.menu .status,.rules .status {padding:12px;margin:0;width:92%;border-radius:18px}
+  .menu .status,.rules .status {padding:12px;width:92%;border-radius:18px}
+  .rules .status {margin:0}
   footer {margin:0}
   footer::before,footer::after {width:6cqw}
+}
+
+.last,.details {width:100%;font-size:clamp(15px,1.55cqw,17px)}
+.last {display:flex;flex-wrap:wrap;gap:6px 16px;padding:18px 4px}
+.last span,.details dt,.details li span {color:var(--muted)}
+.last strong {font-weight:400}
+.details {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s6)}
+.details details {border-top:var(--line);min-width:0}
+.details summary {cursor:pointer;padding:14px 4px;font-size:var(--lead)}
+.details summary::marker,.details li::marker {color:var(--gold)}
+.details small {float:right;font-size:14px;color:#ffc69b;line-height:1.6}
+.details .online {color:#b6dbbb}
+.details small::before {content:'●';margin-right:6px}
+.details ol {max-height:18rem;overflow:auto;margin:0;padding-left:3em;scrollbar-color:#b99c6b55 transparent}
+.details li,.details dl>div {padding:7px 0;border-bottom:1px solid #fff1}
+.details li span {display:inline-block;width:5em}
+.details dd {font:13px/1.5 monospace;overflow-wrap:anywhere;user-select:all}
+.details p {padding:6px 4px 14px;color:var(--muted)}
+@media(max-width:849px) {
+  .details {grid-template-columns:minmax(0,1fr);gap:8px}
 }

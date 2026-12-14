@@ -19,7 +19,7 @@ document.title = {menu:'Play Alone',rules:'Правила партии · Play A
       </template>
       <template v-else-if="screen === 'rules'">
         <GameHeader game="Дурак"/>
-        <Rules :transfer="transfer"/>
+        <section class="felt"><Rules :transfer="transfer"/></section>
       </template>
       <Board v-else/>
     </div>

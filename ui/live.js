@@ -1,9 +1,32 @@
-import { ref, shallowRef } from 'vue';
+import { ref, shallowRef, watch } from 'vue';
 
 const sessionId = location.pathname.split('/')[2]?.toLowerCase();
 const base = '/api/v1/sessions/'+sessionId;
 export function useLive() {
   const message = shallowRef(null), connection = ref('loading');
+  const history = shallowRef([]), historyError = ref(false);
+  watch(message,async (next,previous,onCleanup)=>{
+    const data = next?.data;
+    if (previous?.data.matchId !== data?.matchId) history.value = [];
+    historyError.value = false;
+    if (!data?.version || history.value[0]?.version === data.version) return;
+    const controller = new AbortController();
+    onCleanup(()=>controller.abort());
+    try {
+      const res = await fetch(base+'/history?limit=100',{
+        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(5000)])
+      });
+      const result = await res.json();
+      if (message.value !== next) return;
+      if (!result.ok || result.data.at(-1)?.version !== data.version) {
+        historyError.value = true;
+        return;
+      }
+      history.value = result.data.reverse();
+    } catch {
+      if (message.value === next) historyError.value = true;
+    }
+  });
   const delays = [500,1000,2000,4000,5000];
   let socket,timer,attempt=0,generation=0;
   function retry() {
@@ -49,5 +72,5 @@ export function useLive() {
   });
   addEventListener('pageshow',event => { if (event.persisted) connect(); });
   connect();
-  return {message,connection};
+  return {message,connection,history,historyError};
 }
