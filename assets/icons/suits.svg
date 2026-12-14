@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="S" viewBox="0 0 32 34"><path d="M16 1C13 8 1 11 1 20C1 28 11 29 15 22Q14 30 9 33H23Q18 30 17 22C21 29 31 28 31 20C31 11 19 8 16 1"/></symbol>
+<symbol id="C" viewBox="0 0 32 34"><path d="M14 15A8 8 0 1 1 18 15A8 8 0 1 1 17 22Q18 30 23 33H9Q14 30 15 22A8 8 0 1 1 14 15"/></symbol>
+<symbol id="D" viewBox="0 0 32 34"><path d="M16 0Q22 11 30 17Q22 23 16 34Q10 23 2 17Q10 11 16 0"/></symbol>
+<symbol id="H" viewBox="0 0 32 34"><path d="M16 33C13 24 1 19 1 10C1 0 13 0 16 8C19 0 31 0 31 10C31 19 19 24 16 33"/></symbol>
+</svg>

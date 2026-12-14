@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144">
+<defs>
+ <pattern id="weave" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6 6 0 12 6 6 12Z" stroke="#85946b" stroke-width=".6" fill="none"/><circle cx="6" cy="6" r="1" fill="#85946b"/></pattern>
+ <g id="leaf" fill="none" stroke="#bdaf75"><path d="M10 38Q9 9 40 10C18 40 8 15 24 16Q14 23 25 23M10 10Q11 19 18 10ZM32 72Q50 63 50 38Q50 63 68 72Q50 70 50 56Q50 70 32 72Z"/></g>
+</defs>
+<rect width="100" height="144" rx="10" fill="#faeac4"/>
+<rect x="5" y="5" width="90" height="134" rx="6" fill="#103428"/>
+<rect x="8" y="8" width="84" height="128" rx="5" fill="url(#weave)" stroke="#c6bd8b"/>
+<path d="M50 14 90 72 50 130 10 72Z M50 23 84 72 50 121 16 72Z" fill="#123d2e" stroke="#818d65" stroke-width="2"/>
+<use href="#leaf"/><use href="#leaf" transform="translate(100) scale(-1 1)"/><use href="#leaf" transform="rotate(180 50 72)"/><use href="#leaf" transform="translate(0 144) scale(1 -1)"/>
+<path d="M50 60Q47 67 40 72Q47 77 50 84Q53 77 60 72Q53 67 50 60" fill="#c6bd8b"/>
+</svg>

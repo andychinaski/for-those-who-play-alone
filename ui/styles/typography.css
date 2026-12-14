@@ -1,0 +1,14 @@
+@import '../../assets/fonts/local.css';
+body {color:var(--cream);font-family:var(--text-font)}
+.stage {font-size:var(--body);line-height:1.2;text-shadow:0 2px 4px #000b}
+.brand,h1,h2 {font:italic 700 var(--title)/1.15 var(--display-font)}
+h1 {letter-spacing:-.025em;display:flex;align-items:center;justify-content:center;gap:var(--s6);text-align:center}
+.rules h1 {font-size:var(--display)}
+.menu h1 {font-size:max(24px,2.85cqw)}
+.subtitle,small,footer,.locale,.stock {font-size:var(--small)}
+.game-name,.menu .status {font-size:var(--lead)}
+.menu .subtitle,.status {font-size:var(--body)}
+small,footer {color:var(--muted)}
+.board .brand {font-size:max(22px,2.5cqw)}
+.board .game-name {font-size:var(--lead)}
+.board .status,.opponent {font-size:max(15px,1.55cqw)}

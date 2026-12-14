@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { GameError } from '../core/game-master.js';
 import { marker, protocolVersion, uuid, version } from '../core/protocol.js';
 
@@ -7,6 +7,13 @@ const assets = new Map([
   ['/client.js', ['client.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
 ]);
+const mediaTypes = {webp:'image/webp',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2'};
+function staticAsset(path) {
+  const media = /^\/assets\/[\w-]+\.(webp|png|svg|woff2)$/.exec(path);
+  if (media && existsSync(new URL('../../dist'+path,import.meta.url)))
+    return [path.slice(1),mediaTypes[media[1]]];
+  return assets.get(path);
+}
 const exact = (obj, ...keys) => obj && typeof obj === 'object' &&
   !Array.isArray(obj) && Object.keys(obj).length === keys.length &&
   keys.every(key => Object.hasOwn(obj, key));
@@ -45,15 +52,15 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
       const path = url.pathname;
       const game = getGame();
       if (!game) throw error('UNAVAILABLE', 503, 'Server is starting or stopping');
-      const session = /^\/api\/v1\/sessions\/([^/]+)(?:\/(actions|rematch|relay|legal|history|access))?$/.exec(path);
+      const session = /^\/api\/v1\/sessions\/([^/]+)(?:\/(actions|rematch|relay|legal|history))?$/.exec(path);
       const id = session?.[1].toLowerCase();
       const route = session?.[2];
       const page = /^\/s\/([^/]+)$/.exec(path);
-      const writable = path === '/api/v1/stop' || ['actions','rematch','relay','access'].includes(route);
+      const writable = path === '/api/v1/stop' || ['actions','rematch','relay'].includes(route);
       const both = path === '/api/v1/sessions';
-      const asset = assets.get(path);
+      const asset = staticAsset(path);
       if (!session && !page && !asset && !writable && !both &&
-          !['/api/v1/status','/api/v1/games'].includes(path))
+          !['/','/settings/durak','/api/v1/status','/api/v1/games'].includes(path))
         throw error('NOT_FOUND', 404, 'Unknown route');
       if (!(req.method === 'GET' && !writable || req.method === 'POST' && (writable || both))) {
         res.setHeader('Allow', both ? 'GET, POST' : writable ? 'POST' : 'GET');
@@ -80,7 +87,8 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
         if (page) game.current(page[1].toLowerCase());
         const [file, type] = asset ?? ['index.html', 'text/html'];
         res.writeHead(200, {
-          'Content-Type': type + '; charset=utf-8',
+          'Content-Type': type.startsWith('text/') ? type + '; charset=utf-8' : type,
+          'Cache-Control':'no-cache',
           'Content-Security-Policy': "default-src 'self'; connect-src 'self' ws://" + host,
           'X-Content-Type-Options':'nosniff'
         });
@@ -91,18 +99,11 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
       const viewer = access.viewer(req,id ?? 'create');
       if ((req.headers.origin && req.headers.origin !== config.url) ||
           ((both || path === '/api/v1/stop') && !control) ||
-          (session && route !== 'access' && !viewer) ||
+          (session && !viewer) ||
           (viewer === 'human' && req.headers.origin !== config.url))
         throw error('FORBIDDEN', 403, 'Invalid control credentials');
       const body = await readJson(req);
       if (!getGame()) throw error('UNAVAILABLE', 503, 'Server is stopping');
-      if (route === 'access') {
-        if (!exact(body,'code') || !access.verify(id,body.code) || req.headers.origin !== config.url)
-          throw error('FORBIDDEN',403,'Нет доступа');
-        game.current(id);
-        res.setHeader('Set-Cookie','gm='+body.code+'; HttpOnly; SameSite=Strict; Path=/api/v1/sessions/'+id);
-        return ok({connected:true});
-      }
       if (path === '/api/v1/stop') {
         if (!exact(body)) throw error('INVALID_ARGUMENT', 400, 'Expected empty object');
         stop(res);
@@ -125,7 +126,6 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
       body.requestId = requestId.toLowerCase();
       if (!both) body.matchId = body.matchId.toLowerCase();
       const result = game.change(kind,id,body,viewer);
-      if (both) access.issue(result.data.sessionId);
       return ok(result.data, result.status);
     } catch (err) {
       if (err instanceof GameError) return json(err.status, {ok:false, error:{code:err.code,message:err.message,...err.extra}});

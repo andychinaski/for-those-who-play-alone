@@ -37,7 +37,12 @@ export class GameMaster {
     const game = this.module(row.game);
     this.requireViewer(viewer);
     const state = JSON.parse(row.state_json);
-    return {sessionId:id,matchId:row.id,game:row.game,version:row.version,
+    const stats = viewer === 'human' ? this.db.prepare(`SELECT
+      count(*) AS number,
+      count(*) FILTER (WHERE json_extract(result_json,'$.winner')='human') AS human,
+      count(*) FILTER (WHERE json_extract(result_json,'$.winner')='model') AS model
+      FROM matches WHERE session_id=?`).get(id) : undefined;
+    return {sessionId:id,matchId:row.id,game:row.game,version:row.version,...(stats && {stats}),
       state:game.getView(state,viewer),viewUrl:this.url+'/s/'+id,
       viewer,chat:Boolean(row.chat),settings:JSON.parse(row.settings_json),
       result:JSON.parse(row.result_json),legal:game.getLegalActions(state,viewer)};

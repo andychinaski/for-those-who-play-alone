@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "node tools/build.js",
+    "preview:design": "node design/preview.mjs",
     "bundle": "npm run build && node tools/bundle.js",
     "prepare": "npm run build",
     "test": "node --experimental-sqlite --experimental-test-isolation=none --test"

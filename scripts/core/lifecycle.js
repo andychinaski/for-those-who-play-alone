@@ -81,7 +81,7 @@ export async function lifecycle(command,config,deadline) {
     const port = await installFile(config.dataDir,'port',String(config.port));
     if (port.toString() !== String(config.port))
       throw problem('PORT_MISMATCH','Data directory is assigned to another port',4);
-    for (const name of ['control.key','human.key','model.key'])
+    for (const name of ['control.key','model.key'])
       await installFile(config.dataDir,name,randomBytes(32));
   }
   key = await readKey(config);

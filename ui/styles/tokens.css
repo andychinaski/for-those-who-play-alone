@@ -1,0 +1,26 @@
+:root {
+  --cream:#ffedcd;
+  --gold:#ecc78b;
+  --muted:#cfb38e;
+  --ink:#171408;
+  --red:#aa2115;
+  --black:#06251b;
+  --line:1px solid rgb(245 217 162 / 40%);
+  --edge:1px solid rgb(255 227 174 / 77%);
+  --pill:999px;
+  --radius:1.75cqw;
+  --shadow:0 .9cqw 1.7cqw #0009;
+  --paper:linear-gradient(160deg,#fff3d9,#f2d9a9);
+  --selected:linear-gradient(#f7e9c9,#c8af7c);
+  --s1:.5cqw;
+  --s2:1cqw;
+  --s3:1.5cqw;
+  --s4:2cqw;
+  --s6:3cqw;
+  --s8:4cqw;
+  --small:max(13px,1.35cqw);
+  --body:max(15px,1.65cqw);
+  --lead:max(17px,2.05cqw);
+  --title:max(24px,3.15cqw);
+  --display:max(27px,3.7cqw);
+}

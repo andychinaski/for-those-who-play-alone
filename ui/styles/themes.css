@@ -1,0 +1,23 @@
+[data-theme="menu"] {--base:#071016;--texture:url('../../assets/backgrounds/menu.webp')}
+[data-theme="durak"] {--base:#002516;--texture:url('../../assets/backgrounds/felt.webp')}
+[data-theme="battleship"] {--base:#031827}
+[data-theme="chess"] {--base:#101c26}
+[data-theme="poker"] {--base:#21100c}
+.scene {
+  background:var(--base);
+  min-height:100dvh;
+  display:grid;
+  place-items:center;
+  isolation:isolate;
+  position:relative;
+}
+.scene::before,.scene::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+}
+.scene::before {background:var(--texture) center/100% 100% no-repeat}
+.scene::after {background:radial-gradient(ellipse,#0000 45%,#0004)}
+.rules::after {background:radial-gradient(ellipse,#001c0b22,#000e0759)}
+.board::after {background:radial-gradient(ellipse,#00432b99,#001c15bf)}
+@media(max-aspect-ratio:1/1) {
+  .scene::before {background-size:cover}
+}
