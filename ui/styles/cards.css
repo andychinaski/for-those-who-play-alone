@@ -7,7 +7,7 @@
 .card image {mix-blend-mode:multiply}
 .red {fill:var(--red)}
 .back {background:url('../../assets/cards/back.svg') center/100% 100%}
-.board .felt {
+.board[data-theme="durak"] .felt {
   display:grid;
   grid-template-columns:19% minmax(0,62%) 19%;
   grid-template-areas:"side opponent ." "side field ." "hand hand hand" "hint hint hint";
@@ -54,7 +54,7 @@
   .pair {flex:none}
 }
 @container (max-width:780px) {
-  .board .felt {
+  .board[data-theme="durak"] .felt {
     grid-template-columns:100%;
     grid-template-areas:"side" "opponent" "field" "hand" "hint";
     row-gap:12px;

@@ -10,7 +10,10 @@ const suits = {C:'♣',D:'♦',H:'♥',S:'♠'};
 const ranks = {J:'В',Q:'Д',K:'К',A:'Т'};
 const verbs = {attack:'Заход',defend:'Защита',transfer:'Перевод',throw_in:'Подкидывание',
   take:'Беру',finish:'Пас',taken:'Карты взяты',discarded:'Отбой'};
-function describe({type,card,target}) {
+function describe({type,card,target,cell,result,size,uci,reason,check}) {
+  if (type==='ready') return 'Флот готов';
+  if (type==='fire') return cell+' · '+({miss:'мимо',hit:'попадание',sunk:'потоплен ('+size+')'}[result]);
+  if (type==='move') return uci+(reason==='mate'?' #':check?' +':'');
   const rank = card?.slice(0,-1);
   return [verbs[type] ?? type,card && (ranks[rank] ?? rank)+suits[card.at(-1)],
     target && 'на №'+target].filter(Boolean).join(' ');

@@ -60,7 +60,7 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
       const both = path === '/api/v1/sessions';
       const asset = staticAsset(path);
       if (!session && !page && !asset && !writable && !both &&
-          !['/','/settings/durak','/api/v1/status','/api/v1/games'].includes(path))
+          !['/','/settings/durak','/settings/battleship','/settings/chess','/api/v1/status','/api/v1/games'].includes(path))
         throw error('NOT_FOUND', 404, 'Unknown route');
       if (!(req.method === 'GET' && !writable || req.method === 'POST' && (writable || both))) {
         res.setHeader('Allow', both ? 'GET, POST' : writable ? 'POST' : 'GET');

@@ -10,6 +10,8 @@ const help = [
   'help | start | status (includes appVersion) | stop | games | sessions',
   'create GAME [--settings JSON] [--chat true|false] [--request-id R]',
   'durak: settings {"transfer":true}, attack|throw_in|transfer {"card":"9H"}, defend {"card":"QH","target":1}, take|finish',
+  'battleship: settings {"first":"human|model|random","repeat":true}, fire {"cell":"Б4"}',
+  'chess: settings {"color":"white|black|random"}, move {"uci":"e2e4"}',
   'state S | legal S | history S [--limit 1..100]',
   'action S TYPE [--params JSON] --match M --version N [--request-id R]',
   'relay S TYPE [--params JSON] --match M --version N [--request-id R] (public human move in chat mode)',

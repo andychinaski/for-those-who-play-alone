@@ -4,8 +4,8 @@ node_modules/
 .pnpm-store/
 
 # Vue, Vite and build output
-dist/
-build/
+/dist/
+/build/
 .vite/
 *.tsbuildinfo
 
@@ -13,7 +13,6 @@ build/
 /docs/
 /roadmap.md
 /G[0-9]*.md
-/tests/
 /checks/
 
 # Test output
@@ -60,5 +59,7 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
-# Local UI references
+# Local UI references and screenshots
 /References/
+/design/references/
+/design/screenshots/

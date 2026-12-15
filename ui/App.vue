@@ -4,24 +4,27 @@ import Menu from './screens/Menu.vue';
 import Rules from './screens/Rules.vue';
 import Board from './screens/Board.vue';
 
+import {ref} from 'vue';
+const game = ref(location.pathname.startsWith('/settings/') ? location.pathname.split('/')[2] : 'menu');
+const names = {durak:'Дурак',battleship:'Морской бой',chess:'Шахматы'};
 const screen = location.pathname.startsWith('/s/') ? 'board' :
-  location.pathname === '/settings/durak' ? 'rules' : 'menu';
+  location.pathname.startsWith('/settings/') ? 'rules' : 'menu';
 const transfer = new URLSearchParams(location.search).get('transfer') !== 'false';
-document.title = {menu:'Play Alone',rules:'Правила партии · Play Alone',board:'Дурак · Play Alone'}[screen];
+document.title = {menu:'Play Alone',rules:'Правила партии · Play Alone',board:'Игровой стол · Play Alone'}[screen];
 </script>
 
 <template>
-  <div class="scene" :class="screen" :data-theme="screen === 'menu' ? 'menu' : 'durak'">
+  <div class="scene" :class="screen" :data-theme="game">
     <div class="stage">
       <template v-if="screen === 'menu'">
         <GameHeader subtitle="Игровой режим с ИИ-агентом"/>
         <Menu/>
       </template>
       <template v-else-if="screen === 'rules'">
-        <GameHeader game="Дурак"/>
-        <section class="felt"><Rules :transfer="transfer"/></section>
+        <GameHeader :game="names[game]"/>
+        <section class="felt"><Rules :game="game" :transfer="transfer"/></section>
       </template>
-      <Board v-else/>
+      <Board v-else @game="game=$event"/>
     </div>
   </div>
 </template>

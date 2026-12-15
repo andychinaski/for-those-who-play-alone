@@ -42,7 +42,7 @@ export class GameMaster {
       count(*) FILTER (WHERE json_extract(result_json,'$.winner')='human') AS human,
       count(*) FILTER (WHERE json_extract(result_json,'$.winner')='model') AS model
       FROM matches WHERE session_id=?`).get(id) : undefined;
-    return {sessionId:id,matchId:row.id,game:row.game,version:row.version,...(stats && {stats}),
+    return {sessionId:id,matchId:row.id,game:row.game,version:row.version,...(stats && {stats:{...stats}}),
       state:game.getView(state,viewer),viewUrl:this.url+'/s/'+id,
       viewer,chat:Boolean(row.chat),settings:JSON.parse(row.settings_json),
       result:JSON.parse(row.result_json),legal:game.getLegalActions(state,viewer)};
@@ -79,6 +79,8 @@ export class GameMaster {
       const row = create ? null : this.current(id);
       const game = this.module(create ? body.game : row.game);
       this.requireViewer(viewer);
+      if (create && game.chatOnly && body.chat === false) fail('INVALID_SETTINGS',400,'Для этой игры нужен чат');
+      if (game.chatOnly && viewer==='human' && (kind!=='action' || body.action.type!==game.setupAction)) denied();
       if (create && viewer === 'human') denied();
       const relay = kind === 'relay';
       if (relay && (viewer !== 'model' || !row.chat || !game.publicActions?.includes(body.action.type))) denied();
@@ -105,7 +107,7 @@ export class GameMaster {
         if (create) {
           id = randomUUID();
           db.prepare('INSERT INTO sessions(id,game,created_at,chat) VALUES (?,?,?,?)')
-            .run(id,body.game,now,Number(body.chat ?? false));
+            .run(id,body.game,now,Number(body.chat ?? game.chatOnly ?? false));
         } else {
           const result = prior.status === 'active' ? {status:'interrupted'} : prior;
           db.prepare('UPDATE matches SET closed_at=?,result_json=? WHERE id=?').run(now,JSON.stringify(result),row.id);
@@ -116,7 +118,7 @@ export class GameMaster {
       } else {
         const state = JSON.parse(row.state_json);
         if (JSON.parse(row.result_json).status !== 'active' || !game.validateAction(state,actor,body.action)) invalid();
-        const next = game.applyAction(state,actor,body.action);
+        const next = game.applyAction(state,actor,body.action,requestId);
         game.assertState(next.state,state);
         events = next.events;
         const update = db.prepare(`UPDATE matches SET state_json=?,result_json=?,version=version+1
@@ -127,7 +129,7 @@ export class GameMaster {
       data = relay ? {sessionId:id,matchId:row.id,version:row.version+1} : this.state(id,viewer);
       db.prepare('INSERT INTO requests VALUES (?,?,?,?,?,?)').run(requestId,fingerprint,status,JSON.stringify(data),now,viewer);
       if (events) db.prepare('INSERT INTO actions VALUES (?,?,?,?,?,?,?)').run(data.matchId,data.version,
-        requestId,JSON.stringify(body.action),now,actor,JSON.stringify(events));
+        requestId,JSON.stringify(body.action.type === game.setupAction ? {type:game.setupAction} : body.action),now,actor,JSON.stringify(events));
       db.exec('COMMIT');
     } catch (error) { db.exec('ROLLBACK'); throw error; }
     this.publish(id);

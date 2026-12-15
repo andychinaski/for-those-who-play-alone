@@ -5,4 +5,6 @@ import './styles/typography.css';
 import './styles/themes.css';
 import './styles/components.css';
 import './styles/cards.css';
+import './styles/battleship.css';
+import './styles/chess.css';
 createApp(App).mount('#app');

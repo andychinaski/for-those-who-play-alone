@@ -1,0 +1,23 @@
+[data-theme="chess"] {--art:url('../../assets/covers/chess.webp')}
+.chess-layout {width:100%;display:grid;grid-template-columns:22% 50% 22%;gap:3%;align-items:center}
+.chess-layout aside {text-align:center}
+.chess-grid {
+  display:grid;grid-template-columns:.52fr repeat(8,1fr) .52fr;
+  align-items:center;text-align:center;padding-top:5%;border:var(--edge);border-radius:2%;
+  background:linear-gradient(120deg,#24120a,#60351b,#251009);box-shadow:0 6px 0 #200e06,0 12px 22px #000b;
+}
+.chess-grid small {font-weight:bold;line-height:1.75;color:var(--gold)}
+.chess-grid div {
+  aspect-ratio:1;display:grid;place-content:center;color:#18120f;
+  font:4.65cqw/1 'Segoe UI Symbol','DejaVu Sans',serif;
+  background:linear-gradient(125deg,#ffe4ad,#dba364);
+  text-shadow:0 1px 1px #ffdaa2,0 3px 4px #0009;
+}
+.chess-grid .dark {background:linear-gradient(130deg,#995a33,#6e351d)}
+.chess-grid .ivory {color:#fff2cf;text-shadow:0 2px 2px #1f1205,0 3px 6px #000;-webkit-text-stroke:1px #523319}
+.chess-grid .recent {box-shadow:inset 0 0 0 .4cqw #f9db56,inset 0 0 2cqw #a55f03}
+.chess-grid .check {background:#b13720}
+@container(max-width:780px) {
+  .chess-layout {grid-template-columns:min(100%,530px);justify-content:center;gap:12px}
+  .chess-grid div {font-size:min(9cqw,49px)}
+}

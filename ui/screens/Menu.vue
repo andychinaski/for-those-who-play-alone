@@ -7,8 +7,8 @@ import chess from '../../assets/covers/chess.webp';
 import poker from '../../assets/covers/poker.webp';
 const games = [
   {name:'Дурак',art:durak,available:true},
-  {name:'Морской бой',art:battleship},
-  {name:'Шахматы',art:chess},
+  {name:'Морской бой',art:battleship,available:true},
+  {name:'Шахматы',art:chess,available:true},
   {name:'Покер',art:poker}
 ];
 </script>
