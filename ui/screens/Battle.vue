@@ -59,9 +59,10 @@ function hull(i) {
 const fields = computed(()=>(placing.value?['model']:['model','human']).map(actor=>{
   const shots = state.value.shots.filter(x=>x.actor===actor);
   const sunk = new Set(shots.flatMap(x=>x.sunk||[]));
+  const checked = new Set(state.value.checked?.[actor]);
   return {actor,title:actor==='model'?t('yourFleet'):t('enemyGrid'),
     count:10-shots.filter(x=>x.result==='sunk').length,
-    marks:cells.map(i=>sunk.has(i)?'sunk':shots.find(x=>x.cell===i)?.result)};
+    marks:cells.map(i=>sunk.has(i)?'sunk':checked.has(i)?'checked':shots.find(x=>x.cell===i)?.result)};
 }));
 </script>
 <template>
@@ -76,7 +77,7 @@ const fields = computed(()=>(placing.value?['model']:['model','human']).map(acto
           <button v-if="placing" :aria-label="navalLabel(i)" :disabled="busy" @mouseenter="hover=i" @click="select(i)"
             :class="{...hull(i),preview:preview.includes(i)&&valid}"/>
           <span v-else class="water" :class="[field.marks[i],field.actor==='model'&&hull(i)]">
-            {{ field.marks[i] ? field.marks[i]==='miss'?'•':'×' : '' }}
+            {{ !field.marks[i]?'':field.marks[i]==='checked'?'·':field.marks[i]==='miss'?'•':'×' }}
           </span>
         </template>
       </div>
@@ -95,5 +96,5 @@ const fields = computed(()=>(placing.value?['model']:['model','human']).map(acto
     </section>
   </div>
   <p v-if="!placing&&!own.length">{{ t('fleetLocal') }}</p>
-  <p v-if="!placing" class="legend">• {{ t('miss') }}　<span>× {{ t('hit') }}</span>　<b>× {{ t('sunk') }}</b></p>
+  <p v-if="!placing" class="legend">• {{ t('miss') }}　<small>· {{ t('checkedWater') }}</small>　<span>× {{ t('hit') }}</span>　<b>× {{ t('sunk') }}</b></p>
 </template>

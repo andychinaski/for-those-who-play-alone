@@ -43,6 +43,21 @@ test('private placement, chat-only fire, HTTP and WS redaction, restart, victory
     const res=await post({type:'fire',cell:label(cell)},version++,headers);
     data=(await res.json()).data;
     assert.equal(data.version,version);
+    if (cell===ships[0].at(-1)) {
+      const [checked] = data.state.checked;
+      assert.ok(checked);
+      assert.ok(data.legal.every(move=>move.cell!==checked));
+      const blocked = await post({type:'fire',cell:checked},version,headers);
+      assert.equal(blocked.status,422);
+      assert.equal((await blocked.json()).error.code,'INVALID_ACTION');
+      const history = (await run('history '+id)).data;
+      assert.equal(history.length,version);
+      assert.deepEqual(history[0].events,[{type:'ready'}]);
+      assert.deepEqual(history.at(-1).events,[{type:'fire',cell:label(cell),result:'sunk',size:ships[0].length}]);
+      await run('stop');
+      await run('start');
+      assert.deepEqual((await run('state '+id)).data,data);
+    }
   }
   assert.equal(data.result.winner,'model');
   const rematch=(await run('rematch '+id+' --match '+matchId+' --version '+version)).data;

@@ -85,11 +85,23 @@ export function confirmFleet(state,ships) {
     version:state.version+1,turn:state.first};
 }
 
+function shotCoverage(shots,actor) {
+  const fired = new Set(), sunk = [];
+  for (const shot of shots) {
+    if (shot.actor !== actor) continue;
+    fired.add(shot.cell);
+    if (shot.sunk) sunk.push(...shot.sunk);
+  }
+  // The perimeter is guaranteed empty and can be rebuilt from saved shots.
+  const checked = new Set(cells.filter(cell=>!fired.has(cell) && sunk.some(part=>near(cell,part))));
+  return {fired,checked};
+}
+
 export function shoot(state,actor,target) {
   if (state.phase!=='playing' || actor!==state.turn) throw new Error('Сейчас нельзя сделать этот ход.');
   const cell = coordinate(target);
-  const previous = new Set(state.shots.filter(s=>s.actor===actor).map(s=>s.cell));
-  if (previous.has(cell)) throw new Error('В эту клетку уже стреляли.');
+  const {fired:previous,checked} = shotCoverage(state.shots,actor);
+  if (previous.has(cell) || checked.has(cell)) throw new Error('Эта клетка уже проверена.');
   previous.add(cell);
   const other = actor==='human'?'model':'human';
   const fleet = state.fleets[other];
@@ -109,12 +121,14 @@ export function shoot(state,actor,target) {
 // Only these fields may cross the player boundary. Never serialize the raw game.
 export function publicView(state) {
   const {phase,turn,winner,version,settings,shots} = state;
-  return {phase,turn,winner,version,settings:{...settings},shots:shots.map(s=>({...s}))};
+  const checked = Object.fromEntries(['human','model'].map(actor=>[actor,[...shotCoverage(shots,actor).checked]]));
+  return {phase,turn,winner,version,settings:{...settings},shots:shots.map(s=>({...s})),checked};
 }
 
 export function modelView(state) {
-  const {phase,turn,winner,version,settings,shots} = publicView(state);
+  const {phase,turn,winner,version,settings,shots,checked} = publicView(state);
   return {phase,turn,winner,version,settings,
+    checked:checked.model.map(label),
     shots:shots.map(({cell,actor,result,size})=>({actor,result,cell:label(cell),...(size && {size})}))};
 }
 
@@ -136,9 +150,9 @@ export const getView = (s,viewer)=>viewer==='model'?modelView(s):playerView(s);
 
 export function getLegalActions(s,actor) {
   if (s.phase==='placement' && actor==='human') return [{type:setupAction}];
-  if (s.turn!==actor) return [];
-  const used = new Set(s.shots.filter(x=>x.actor===actor).map(x=>x.cell));
-  return cells.filter(i=>!used.has(i)).map(i=>({type:'fire',cell:label(i)}));
+  if (s.phase!=='playing' || s.turn!==actor) return [];
+  const {fired,checked} = shotCoverage(s.shots,actor);
+  return cells.filter(i=>!fired.has(i) && !checked.has(i)).map(i=>({type:'fire',cell:label(i)}));
 }
 export function validateAction(s,actor,a) {
   if (Object.keys(a).length!==2) return false;
@@ -147,9 +161,10 @@ export function validateAction(s,actor,a) {
       validateFleet(a.ships);
       return true;
     }
-    if (a.type!=='fire' || typeof a.cell!=='string' || s.turn!==actor) return false;
+    if (a.type!=='fire' || typeof a.cell!=='string' || s.phase!=='playing' || s.turn!==actor) return false;
     const cell = coordinate(a.cell);
-    return !s.shots.some(x=>x.actor===actor && x.cell===cell);
+    const {fired,checked} = shotCoverage(s.shots,actor);
+    return !fired.has(cell) && !checked.has(cell);
   } catch { return false; }
 }
 export function applyAction(s,actor,a,requestId) {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createBattle, confirmFleet, shoot, modelView, playerView, cells, coordinate,
-  label, randomFleet, validateFleet, canPlace, line
+  label, randomFleet, validateFleet, canPlace, line, getLegalActions, validateAction, applyAction
 } from '../scripts/games/battleship.js';
 
 test('100 cells, Russian and English notation',()=>{
@@ -39,7 +39,7 @@ test('same agent view for different unobserved fleets, before and after confirma
   assert.throws(()=>confirmFleet(a,randomFleet()));
   assert.notDeepEqual(a.fleets.human,b.fleets.human);
   assert.deepEqual(modelView(a),modelView(b));
-  assert.deepEqual(Object.keys(modelView(a)).sort(),['phase','settings','shots','turn','version','winner']);
+  assert.deepEqual(Object.keys(modelView(a)).sort(),['checked','phase','settings','shots','turn','version','winner']);
   assert.deepEqual(playerView(a),playerView(b));
   assert.equal('fleets' in playerView(a),false);
   const empty=cells.find(i=>!a.fleets.human.flat().includes(i) && !b.fleets.human.flat().includes(i));
@@ -75,4 +75,40 @@ test('alternate turns even on hit, model can win',()=>{
   }
   assert.equal(game.winner,'model');
   assert.equal(game.version,40);
+});
+
+test('a sunk ship closes its perimeter on the correct field without recording extra shots',()=>{
+  for (const actor of ['human','model']) {
+    const other = actor==='human'?'model':'human';
+    const fleet = randomFleet(()=>0);
+    let game = confirmFleet(createBattle({first:actor},()=>0),fleet);
+    assert.deepEqual(game.fleets[other][0],[0,10,20,30]);
+
+    // A real miss next to the ship stays a real miss after sinking.
+    game = shoot(game,actor,1);
+    const empty = cells.find(i=>!game.fleets[actor].flat().includes(i));
+    game = shoot(game,other,empty);
+    for (const cell of [0,10,20]) game = shoot(game,actor,cell);
+    assert.deepEqual(playerView(game).checked[actor],[]);
+    assert.ok(validateAction(game,actor,{type:'fire',cell:label(41)}));
+
+    const {state,events} = applyAction(game,actor,{type:'fire',cell:label(30)});
+    const perimeter = [11,21,31,40,41];
+    assert.deepEqual(playerView(state).checked,{[actor]:perimeter,[other]:[]});
+    assert.deepEqual(modelView(state).checked,actor==='model'?perimeter.map(label):[]);
+    assert.equal(state.version,game.version+1);
+    assert.equal(state.shots.length,game.shots.length+1);
+    assert.deepEqual(events,[{type:'fire',cell:label(30),result:'sunk',size:4}]);
+    assert.equal(state.shots.find(shot=>shot.actor===actor&&shot.cell===1).result,'miss');
+    const legal = getLegalActions(state,actor).map(action=>coordinate(action.cell));
+    for (const cell of perimeter) {
+      assert.equal(legal.includes(cell),false);
+      assert.equal(validateAction(state,actor,{type:'fire',cell:label(cell)}),false);
+      assert.throws(()=>shoot(state,actor,cell));
+    }
+    // No wrapping across the left edge, and no effect on the other field.
+    assert.ok(legal.includes(9));
+    assert.ok(validateAction({...state,turn:other},other,{type:'fire',cell:label(41)}));
+    assert.deepEqual(playerView(JSON.parse(JSON.stringify(state))),playerView(state));
+  }
 });

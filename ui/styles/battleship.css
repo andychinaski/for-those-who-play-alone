@@ -17,6 +17,8 @@
 .sea-grid .vessel.hit {color:#971f11;text-shadow:none}
 .sea-grid .hit,.legend span {color:#ff714f;text-shadow:0 1px 3px #401500}
 .sea-grid .sunk,.legend b {background:#872d20;color:var(--cream)}
+.sea-grid .checked {color:#b4c6cf}
+.legend small {color:#b4c6cf;font-size:inherit}
 .legend b {padding:2px 6px;border-radius:4px}
 .dock {display:grid;grid-template-columns:1fr 1fr;gap:max(9px,1cqw);text-align:center}
 .dock>* {grid-column:1/-1}

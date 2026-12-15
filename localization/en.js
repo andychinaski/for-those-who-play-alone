@@ -104,6 +104,7 @@ export default {
   "confirmFleet": "Confirm fleet",
   "fleetLocal": "Fleet placement is visible in the browser where you confirmed it.",
   "miss": "Miss",
+  "checkedWater": "Clear water",
   "hit": "Hit",
   "sunk": "Sunk",
   "navalColumns": "ABCDEFGHIJ",
