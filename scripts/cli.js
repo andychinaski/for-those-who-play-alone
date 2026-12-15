@@ -10,6 +10,7 @@ const help = [
   'help | start | status (includes appVersion) | stop | games | sessions',
   'create GAME [--settings JSON] [--chat true|false] [--request-id R]',
   'durak: settings {"transfer":true}, attack|throw_in|transfer {"card":"9H"}, defend {"card":"QH","target":1}, take|finish',
+  'durak batches: attack|throw_in {"cards":["9H","9D"]}, defend {"defenses":[{"card":"QH","target":1},{"card":"KD","target":2}]}',
   'battleship: settings {"first":"human|model|random","repeat":true}, fire {"cell":"Б4"}',
   'chess: settings {"color":"white|black|random"}, move {"uci":"e2e4"}',
   'state S | legal S | history S [--limit 1..100]',

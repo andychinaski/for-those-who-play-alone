@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {GameMaster} from '../scripts/core/game-master.js';
+import {openStorage} from '../scripts/core/storage.js';
 import * as game from '../scripts/games/durak.js';
 
 function position(human,model,deck=[],round=2) {
@@ -116,6 +119,83 @@ test('G4-04 trump, ranks of defenses, invalid cards and irreversible take',()=>{
   const trump = move(position(['7S'],['AS','6S','AC']),'attack','7S');
   for (const card of ['6S','AC']) reject(trump,{type:'defend',card,target:1});
   move(trump,'defend','AS',1);
+});
+
+test('grouped Durak moves commit all cards in one version and reject invalid batches',()=>{
+  const initial = position(['6C','6D','7D','8D','9D','AH'],['7C','8C','7S','8S','6H','7H']);
+  const db = openStorage(':memory:');
+  const published = [];
+  try {
+    const gm = new GameMaster(db,'http://localhost',id=>published.push(gm.state(id,'human')),
+      {durak:{...game,init:()=>initial}});
+    const {sessionId,matchId} = gm.change('create',null,{game:'durak',chat:true,requestId:randomUUID()},'model').data;
+    const change = (kind,version,action)=>gm.change(kind,sessionId,{
+      requestId:randomUUID(),matchId,expectedVersion:version,action
+    },'model').data;
+    const rejectBatch = (kind,version,action)=>{
+      const before = gm.state(sessionId,'human');
+      const history = gm.history(sessionId,'human',100);
+      const count = published.length;
+      assert.throws(()=>change(kind,version,action),{code:'INVALID_ACTION'});
+      assert.deepEqual(gm.state(sessionId,'human'),before);
+      assert.deepEqual(gm.history(sessionId,'human',100),history);
+      assert.equal(published.length,count);
+    };
+
+    rejectBatch('relay',0,{type:'attack',cards:['6C','7D']});
+    rejectBatch('relay',0,{type:'attack',cards:['6C','6C']});
+    rejectBatch('relay',0,{type:'attack',cards:['6C','6H']});
+    rejectBatch('relay',0,{type:'attack',cards:[]});
+    assert.deepEqual(change('relay',0,{type:'attack',cards:['6C','6D']}),{sessionId,matchId,version:1});
+    assert.equal(published.length,2);
+    assert.equal(published[1].state.turn,'model');
+    assert.deepEqual(published[1].state.table,[{id:1,attack:'6C'},{id:2,attack:'6D'}]);
+
+    rejectBatch('action',1,{type:'defend',defenses:[{card:'7C',target:1},{card:'8C',target:2}]});
+    rejectBatch('action',1,{type:'defend',defenses:[{card:'7C',target:1},{card:'8S',target:1}]});
+    rejectBatch('action',1,{type:'defend',defenses:[{card:'8S',target:1},{card:'8S',target:2}]});
+    const covered = change('action',1,{type:'defend',defenses:[{card:'8S',target:2},{card:'7C',target:1}]});
+    assert.equal(covered.version,2);
+    assert.equal(covered.state.turn,'human');
+    assert.deepEqual(covered.state.table.map(pair=>pair.defense),['7C','8S']);
+
+    rejectBatch('relay',2,{type:'throw_in',cards:['7D','9D']});
+    const added = change('relay',2,{type:'throw_in',cards:['7D','8D']});
+    assert.equal(added.version,3);
+    assert.equal(published.length,4);
+    assert.equal(published[3].state.turn,'model');
+    assert.deepEqual(published[3].state.table.slice(2),[{id:3,attack:'7D'},{id:4,attack:'8D'}]);
+    assert.deepEqual(gm.history(sessionId,'human',100).map(row=>[row.version,row.actor,row.events.length]),[
+      [1,'human',2],[2,'model',2],[3,'human',2]
+    ]);
+  } finally { db.close(); }
+});
+
+test('group limits and transfer apply to the entire open attack',()=>{
+  const start = position(['6C','6D','7D','8D'],['6H','7C','8S','9S']);
+  const attack = {type:'attack',cards:['6C','6D']};
+  reject({...start,limit:1},attack);
+  const underAttack = game.applyAction(start,'human',attack).state;
+  assert.equal(underAttack.turn,'model');
+  reject(underAttack,{type:'transfer',card:'6H'}); // The next defender only has two cards.
+  const larger = position(['6C','6D','7D','8D','AH'],['6H','7C','8S','9S']);
+  const transferred = move(game.applyAction(larger,'human',attack).state,'transfer','6H');
+  assert.equal(transferred.attacker,'model');
+  assert.equal(transferred.turn,'human');
+  assert.equal(transferred.limit,3);
+  assert.deepEqual(transferred.table.map(pair=>pair.attack),['6C','6D','6H']);
+  const covered = move(move(underAttack,'defend','7C',1),'defend','8S',2);
+  reject({...covered,limit:3},{type:'throw_in',cards:['7D','8D']});
+
+  const fourOfAKind = position(['6C','6D','6H','6S'],['7C','8C','9C','10C']);
+  const taking = move(game.applyAction(fourOfAKind,'human',attack).state,'take');
+  const extra = {type:'throw_in',cards:['6H','6S']};
+  assert.ok(game.validateAction(taking,'human',extra));
+  const added = game.applyAction(taking,'human',extra).state;
+  game.assertState(added);
+  assert.equal(added.turn,'human');
+  assert.equal(added.taking,true);
+  assert.deepEqual(added.table.map(pair=>pair.attack),['6C','6D','6H','6S']);
 });
 
 test('G4-05/G5-10 seeded games preserve all cards, visible views and legal transitions',t=>{

@@ -78,12 +78,15 @@ function fan(i,n) {
         <Card v-for="i in Math.min(12,state.opponentCount)" :key="i" :style="fan(i,Math.min(12,state.opponentCount))"/>
       </div>
     </section>
-    <section class="field" :aria-label="t('onTable')" :style="{'--pairs':state.table.length}">
+    <TransitionGroup tag="section" name="table-pair" class="field"
+      :aria-label="t('onTable')" :style="{'--pairs':state.table.length}">
       <div class="pair" v-for="pair in state.table" :key="pair.id">
         <Card :card="pair.attack"/>
-        <Card v-if="pair.defense" :card="pair.defense"/>
+        <Transition name="table-defense">
+          <Card v-if="pair.defense" :card="pair.defense"/>
+        </Transition>
       </div>
-    </section>
+    </TransitionGroup>
     <section class="hand" :aria-label="t('yourCards')" :style="{'--count':hand.length}">
       <Card v-for="card in hand" :card="card" :key="card" :class="{
         legal:playable.size<hand.length && playable.has(card),

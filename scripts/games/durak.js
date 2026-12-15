@@ -60,10 +60,40 @@ export function getLegalActions(state,actor) {
   return moves;
 }
 
+const isBatch = items => Array.isArray(items) && items.length >= 1 && items.length <= 6;
+
+function actionMoves(action) {
+  const {type,cards,defenses} = action;
+  if (Object.hasOwn(action,'cards')) {
+    if (!['attack','throw_in'].includes(type) || Object.keys(action).length !== 2 || !isBatch(cards))
+      return null;
+    return Array.from(cards,card=>({type,card}));
+  }
+  if (Object.hasOwn(action,'defenses')) {
+    if (type !== 'defend' || Object.keys(action).length !== 2 || !isBatch(defenses))
+      return null;
+    const entries = Array.from(defenses);
+    if (entries.some(pair=>!pair || Object.keys(pair).length !== 2 ||
+        !Object.hasOwn(pair,'card') || !Object.hasOwn(pair,'target'))) return null;
+    return entries.map(({card,target})=>({type,card,target}));
+  }
+  return [action];
+}
+
 export function validateAction(state,actor,action) {
-  return getLegalActions(state,actor).some(move =>
-    Object.keys(move).length === Object.keys(action).length &&
-    Object.keys(move).every(k => move[k] === action[k]));
+  const moves = actionMoves(action);
+  if (!moves) return false;
+  const legal = getLegalActions(state,actor);
+  if (!moves.every(move=>legal.some(candidate =>
+    Object.keys(candidate).length === Object.keys(move).length &&
+    Object.keys(candidate).every(key=>candidate[key] === move[key])))) return false;
+
+  const {type} = action;
+  const played = moves.map(move=>move.card);
+  if (new Set(played).size !== played.length) return false;
+  if (type === 'defend') return new Set(moves.map(move=>move.target)).size === moves.length;
+  if (type === 'attack' && played.some(card=>rank(card) !== rank(played[0]))) return false;
+  return !['attack','throw_in'].includes(type) || state.table.length + moves.length <= state.limit;
 }
 
 function finishRound(state,events) {
@@ -91,12 +121,11 @@ function finishRound(state,events) {
 
 export function applyAction(previous,actor,action) {
   const state = structuredClone(previous);
-  const {type,card,target} = action;
-  const events = [{...action}];
-  if (card) {
-    const hand = state.hands[actor];
-    hand.splice(hand.indexOf(card),1);
-  }
+  const {type} = action;
+  const moves = actionMoves(action);
+  const events = moves.map(move=>({...move}));
+  const hand = state.hands[actor];
+  for (const {card} of moves) if (card) hand.splice(hand.indexOf(card),1);
   if (type === 'finish') {
     finishRound(state,events);
   } else if (type === 'take') {
@@ -104,7 +133,7 @@ export function applyAction(previous,actor,action) {
     state.phase = 'throw_in';
     state.turn = state.attacker;
   } else if (type === 'defend') {
-    state.table.find(p=>p.id === target).defense = card;
+    for (const {card,target} of moves) state.table.find(p=>p.id === target).defense = card;
     if (state.table.every(p=>p.defense)) {
       state.phase = 'throw_in';
       state.turn = state.attacker;
@@ -114,7 +143,7 @@ export function applyAction(previous,actor,action) {
       state.limit = limit(state,state.attacker);
       state.attacker = actor;
     }
-    state.table.push({id:state.nextId++,attack:card});
+    for (const {card} of moves) state.table.push({id:state.nextId++,attack:card});
     if (!state.taking) {
       state.phase = 'defend';
       state.turn = other(state.attacker);

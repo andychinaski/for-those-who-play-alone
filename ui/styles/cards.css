@@ -45,13 +45,18 @@
 }
 .pair {position:relative;width:calc(var(--card)*1.36);height:calc(var(--card)*1.84)}
 .pair .card+.card {position:absolute;bottom:0;right:0}
+@media (prefers-reduced-motion:no-preference) {
+  .table-pair-move,.table-pair-enter-active,.table-defense-enter-active {
+    transition:transform 220ms ease-out,opacity 180ms ease-out;
+  }
+  .table-pair-enter-from,.table-defense-enter-from {opacity:0;transform:translateY(-8px)}
+}
 .hand {--card:7.15cqw;min-height:13.8cqw;width:94%;flex-wrap:wrap;row-gap:12px}
 .hand .card+.card {margin-left:clamp(calc(-.64 * var(--card)),calc((74cqw - var(--card)) / max(1,var(--count) - 1) - var(--card)),-.5cqw)}
 .hand .legal {transform:translateY(-10%);outline:3px solid var(--gold)}
 .hand .unavailable {filter:brightness(.7)}
 .board .status {min-height:max(36px,3.6cqw);width:max-content;max-width:94%;min-width:45%;background:#00301ccc}
 @container (min-width:781px) {
-  .field {justify-content:flex-start;padding-left:clamp(2cqw, calc(17cqw - 4cqw * var(--pairs)), 9cqw)}
   .pair {flex:none}
 }
 @container (max-width:780px) {
