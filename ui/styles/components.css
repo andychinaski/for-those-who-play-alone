@@ -23,12 +23,38 @@ body {background:#06100d}
 }
 .game-name,.subtitle {border-left:var(--edge);padding-left:var(--s4);display:flex;gap:var(--s3);align-items:center}
 .game-name img {width:1.2em}
-.locale,.trump,.setting dd>span,.status {
+.trump,.setting dd>span,.status {
   border-radius:var(--pill);border:var(--line);display:flex;
   align-items:center;justify-content:center;gap:var(--s2);
 }
-.locale {margin-left:auto;padding:.45cqw 1.1cqw;color:#fff4df}
-.locale i {width:1.35em;height:.88em;border-radius:.22em;background:linear-gradient(white 33%,#1858a6 33% 66%,#d33 66%)}
+.locale {position:relative;margin-left:auto;flex:none;color:#fff4df}
+.locale button {
+  appearance:none;display:flex;align-items:center;gap:.55em;
+  font:inherit;color:inherit;white-space:nowrap;cursor:pointer;
+}
+.locale-trigger {
+  inline-size:8.25em;min-height:36px;padding:.3em .85em;border:var(--line);border-radius:var(--pill);
+  background:#0b151ae6;
+}
+.locale-trigger:hover,.locale-trigger[aria-expanded="true"] {border-color:var(--gold);background:#152127}
+.locale svg {width:1.35em;height:.81em;border-radius:.18em;flex:none;overflow:hidden}
+.locale-chevron {
+  width:.45em;height:.45em;margin-left:auto;flex:none;border:solid var(--gold);border-width:0 1px 1px 0;
+  transform:translateY(-.1em) rotate(45deg);
+}
+.locale-trigger[aria-expanded="true"] .locale-chevron {transform:translateY(.1em) rotate(225deg)}
+.locale-options {
+  position:absolute;z-index:5;inset:auto 0 auto auto;top:calc(100% + 6px);
+  min-width:100%;margin:0;padding:4px;list-style:none;border:var(--line);
+  border-radius:12px;background:#0d191e;box-shadow:0 8px 22px #0009;
+}
+.locale-options button {
+  width:100%;min-height:36px;padding:.35em .65em;border:0;border-radius:8px;
+  background:transparent;text-align:start;
+}
+.locale-options button:hover,.locale-options button[aria-pressed="true"] {background:#e8c3891c}
+.locale-check {margin-left:auto;color:var(--gold)}
+.locale button:focus-visible {outline:1px solid var(--gold);outline-offset:2px}
 .status {
   min-height:5cqw;width:70%;padding:var(--s1) var(--s4);gap:var(--s4);
   background:#00120755;box-shadow:var(--shadow);text-align:center;

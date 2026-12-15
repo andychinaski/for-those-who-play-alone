@@ -1,8 +1,3 @@
-[data-theme="battleship"] .felt,[data-theme="chess"] .felt {
-  background:linear-gradient(90deg,#031827b3,var(--base) 40% 60%,#031827b3),
-    var(--base) var(--art) center 64%/cover;
-}
-[data-theme="battleship"] {--art:url('../../assets/covers/battleship.webp')}
 .board .tabletop {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:max(12px,1.6cqw);padding:2cqw}
 .tabletop .status {background:#061420d9}
 .tabletop h2 {font-size:max(21px,2.4cqw);text-align:center;margin-bottom:1cqw}

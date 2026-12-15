@@ -1,7 +1,8 @@
 <script setup>
+import {t,navalLabel} from '../../localization/index.js';
 import {computed,ref} from 'vue';
 import Statistics from '../components/Statistics.vue';
-import {columns,cells,label,line,canPlace,randomFleet,fleetSizes} from '../../scripts/games/battleship.js';
+import {cells,line,canPlace,randomFleet,fleetSizes} from '../../scripts/games/battleship.js';
 
 const props = defineProps({data:Object,online:Boolean});
 const state = computed(()=>props.data.state);
@@ -21,7 +22,7 @@ function select(i) {
   if (found) return arrange(ships.value.filter(ship=>ship!==found));
   const ship = line(i,size.value,vertical.value);
   if (!canPlace(ships.value,ship)) {
-    warning.value = 'Корабли должны помещаться на поле и не касаться друг друга.';
+    warning.value = 'fleetInvalid';
     return;
   }
   arrange([...ships.value,ship]);
@@ -45,9 +46,9 @@ async function confirm() {
     });
     if (!res.ok) {
       localStorage.removeItem(storageKey(requestId));
-      warning.value = 'Не удалось подтвердить флот. Проверь расстановку и версию партии.';
+      warning.value = 'fleetFailed';
     }
-  } catch { warning.value = 'Проверь соединение и доступ к хранилищу браузера.'; }
+  } catch { warning.value = 'storageError'; }
   finally { busy.value = false; }
 }
 function hull(i) {
@@ -58,7 +59,7 @@ function hull(i) {
 const fields = computed(()=>(placing.value?['model']:['model','human']).map(actor=>{
   const shots = state.value.shots.filter(x=>x.actor===actor);
   const sunk = new Set(shots.flatMap(x=>x.sunk||[]));
-  return {actor,title:actor==='model'?'Твой флот':'Поле противника',
+  return {actor,title:actor==='model'?t('yourFleet'):t('enemyGrid'),
     count:10-shots.filter(x=>x.result==='sunk').length,
     marks:cells.map(i=>sunk.has(i)?'sunk':shots.find(x=>x.cell===i)?.result)};
 }));
@@ -69,10 +70,10 @@ const fields = computed(()=>(placing.value?['model']:['model','human']).map(acto
     <section v-for="field in fields" :key="field.actor" class="ocean">
       <h2>{{ field.title }} <small v-if="!placing">· {{ field.count }}/10</small></h2>
       <div class="sea-grid" @mouseleave="hover=null">
-        <span/><span v-for="c in columns" :key="c">{{ c }}</span>
+        <span/><span v-for="c in t('navalColumns')" :key="c">{{ c }}</span>
         <template v-for="i in cells" :key="i">
           <span v-if="i%10===0">{{ i/10+1 }}</span>
-          <button v-if="placing" :aria-label="label(i)" :disabled="busy" @mouseenter="hover=i" @click="select(i)"
+          <button v-if="placing" :aria-label="navalLabel(i)" :disabled="busy" @mouseenter="hover=i" @click="select(i)"
             :class="{...hull(i),preview:preview.includes(i)&&valid}"/>
           <span v-else class="water" :class="[field.marks[i],field.actor==='model'&&hull(i)]">
             {{ field.marks[i] ? field.marks[i]==='miss'?'•':'×' : '' }}
@@ -81,18 +82,18 @@ const fields = computed(()=>(placing.value?['model']:['model','human']).map(acto
       </div>
     </section>
     <section v-if="placing" class="dock">
-      <h2>Расстановка · {{ ships.length }}/10</h2>
-      <p>Выбери длину и начальную клетку. Нажми на корабль, чтобы убрать его. Корабли не должны касаться даже углами.</p>
+      <h2>{{ t('placement') }} · {{ ships.length }}/10</h2>
+      <p>{{ t('placementHint') }}</p>
       <div class="lengths"><button v-for="n in sizes" :key="n" :disabled="busy||!left(n)" :class="{chosen:size===n}" @click="size=n">
         {{ '▪'.repeat(n) }} × {{ left(n) }}
       </button></div>
-      <button :disabled="busy" @click="vertical=!vertical">Повернуть · {{ vertical?'↓ вниз':'→ вправо' }}</button>
-      <button :disabled="busy" @click="arrange(randomFleet())">Случайно</button>
-      <button :disabled="busy" @click="arrange([])">Очистить</button>
-      <button class="chosen" :disabled="busy||!online||ships.length!==10" @click="confirm">Подтвердить флот</button>
-      <p role="alert" v-if="warning">{{ warning }}</p>
+      <button :disabled="busy" @click="vertical=!vertical">{{ t('rotate') }} · {{ vertical?t('down'):t('right') }}</button>
+      <button :disabled="busy" @click="arrange(randomFleet())">{{ t('randomFleet') }}</button>
+      <button :disabled="busy" @click="arrange([])">{{ t('clear') }}</button>
+      <button class="chosen" :disabled="busy||!online||ships.length!==10" @click="confirm">{{ t('confirmFleet') }}</button>
+      <p role="alert" v-if="warning">{{ t(warning) }}</p>
     </section>
   </div>
-  <p v-if="!placing&&!own.length">Расположение флота видно в браузере, где его подтвердили.</p>
-  <p v-if="!placing" class="legend">• Промах　<span>× Ранен</span>　<b>× Потоплен</b></p>
+  <p v-if="!placing&&!own.length">{{ t('fleetLocal') }}</p>
+  <p v-if="!placing" class="legend">• {{ t('miss') }}　<span>× {{ t('hit') }}</span>　<b>× {{ t('sunk') }}</b></p>
 </template>

@@ -1,6 +1,10 @@
-[data-theme="durak"] {--base:#002516;--texture:url('../../assets/backgrounds/felt.webp')}
-[data-theme="battleship"] {--base:#031827}
-[data-theme="chess"] {--base:#101c26}
+[data-theme="durak"] {
+  --base:#002516;
+  --texture:url('../../assets/backgrounds/felt.webp');
+  --table-light:radial-gradient(ellipse,#003b2499,#00180f70);
+}
+[data-theme="battleship"] {--base:#031827;--texture:url('../../assets/backgrounds/battleship.webp')}
+[data-theme="chess"] {--base:#101c26;--texture:url('../../assets/backgrounds/chess.webp')}
 [data-theme="poker"] {--base:#21100c}
 .scene {
   min-height:100dvh;
@@ -12,7 +16,7 @@
   min-height:52cqw;
   border:var(--line);
   border-radius:clamp(14px,var(--radius),22px);
-  background:radial-gradient(ellipse,#003b2499,#00180f70),
+  background:var(--table-light,linear-gradient(#0000,#0002)),
     var(--base) var(--texture) center/100% 100% no-repeat;
   box-shadow:var(--shadow);
 }
