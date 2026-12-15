@@ -1,6 +1,7 @@
 <script setup>
 import {t} from '../localization/index.js';
 import GameHeader from './components/GameHeader.vue';
+import HomeControl from './components/HomeControl.vue';
 import Menu from './screens/Menu.vue';
 import Rules from './screens/Rules.vue';
 import Board from './screens/Board.vue';
@@ -27,7 +28,10 @@ watchEffect(()=>{
       </template>
       <template v-else-if="screen === 'rules'">
         <GameHeader :game="game"/>
-        <section class="felt"><Rules :game="game" :transfer="transfer"/></section>
+        <section class="felt game-field">
+          <HomeControl back/>
+          <Rules :game="game" :transfer="transfer"/>
+        </section>
       </template>
       <Board v-else @game="game=$event"/>
     </div>

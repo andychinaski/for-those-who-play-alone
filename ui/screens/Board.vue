@@ -8,6 +8,7 @@ import {useLive} from '../live.js';
 import {postGame} from '../requests.js';
 import {useDurakControls} from '../durak-controls.js';
 import GameHeader from '../components/GameHeader.vue';
+import HomeControl from '../components/HomeControl.vue';
 import Statistics from '../components/Statistics.vue';
 import StatusLine from '../components/StatusLine.vue';
 import GameDetails from '../components/GameDetails.vue';
@@ -88,6 +89,16 @@ function weight(card) {
 }
 const hand = computed(()=>state.value.hand.slice().sort((a,b)=>weight(a)-weight(b)));
 const playable = computed(()=>new Set(data.value.legal.map(move=>move.card).filter(Boolean)));
+const collectedBy = ref(null);
+watch(data,(next,previous)=>{
+  if (next?.game!=='durak' || next.matchId!==previous?.matchId) {
+    collectedBy.value = null;
+  } else if (next.state.round!==previous.state.round) {
+    const last = previous.state;
+    collectedBy.value = last.taking && next.state.round===last.round+1
+      ? (last.attacker==='human'?'model':'human') : null;
+  }
+});
 function fan(i,n) {
   const offset = (i-(n+1)/2)/Math.max(1,(n-1)/2);
   return {transform:'translateY('+offset**2*9+'%) rotate('+offset*11+'deg)'};
@@ -95,8 +106,10 @@ function fan(i,n) {
 </script>
 <template>
   <template v-if="data && data.game!=='durak'">
-    <GameHeader :game="data.game" :subtitle="data.game==='chess' ? (state.human==='w'?t('playWhite'):t('playBlack')) : (state.settings.repeat?t('repeatOnHit'):t('takeTurns'))"/>
-    <section class="felt tabletop" :aria-label="t('table')">
+    <GameHeader :game="data.game"
+      :subtitle="data.game==='chess' ? (state.human==='w'?t('playWhite'):t('playBlack')) : (state.settings.repeat?t('repeatOnHit'):t('takeTurns'))"/>
+    <section class="felt tabletop game-field" :aria-label="t('table')">
+      <HomeControl :session="data"/>
       <Battle v-if="data.game==='battleship'" :key="data.matchId" :data="data" :online="connection==='online'"
         :interactive="canInput" @action="send"/>
       <Chess v-else :data="data" :interactive="canInput" @action="send"/>
@@ -107,12 +120,13 @@ function fan(i,n) {
   </template>
   <template v-else-if="data">
   <GameHeader game="durak" :subtitle="state && (state.transfer ? t('durakModes') : t('throwInMode'))"/>
-  <section class="felt" v-if="state" :aria-label="t('table')">
+  <section class="felt game-field" v-if="state" :aria-label="t('table')">
+    <HomeControl :session="data"/>
     <aside class="sidebar">
       <Statistics v-if="data.stats" :stats="data.stats" :bot="bot"/>
       <div class="stock">
-        <div v-if="state.bottom" class="pile">
-          <Card :card="state.bottom"/>
+        <div class="pile">
+          <Card v-if="state.bottom" :card="state.bottom"/>
           <Card v-if="state.deckCount>1"/>
         </div>
         {{ t('inDeck') }} · {{ state.deckCount }}
@@ -123,36 +137,40 @@ function fan(i,n) {
     </aside>
     <section class="opponent">
       <div>{{ plural(bot?'botCards':'opponentCards',state.opponentCount) }}</div>
-      <div class="fan" :style="{'--count':Math.min(12,state.opponentCount)}">
-        <Card v-for="i in Math.min(12,state.opponentCount)" :key="i" :style="fan(i,Math.min(12,state.opponentCount))"/>
-      </div>
+      <TransitionGroup tag="div" name="fan-card" class="fan" :class="{'from-table':collectedBy==='model'}"
+        :style="{'--count':Math.min(12,state.opponentCount)}">
+        <span v-for="i in Math.min(12,state.opponentCount)" :key="i" class="fan-item">
+          <Card :style="fan(i,Math.min(12,state.opponentCount))"/>
+        </span>
+      </TransitionGroup>
     </section>
     <TransitionGroup tag="section" name="table-pair" class="field"
       :aria-label="t('onTable')" :style="{'--pairs':state.table.length}">
-      <div class="pair" v-for="pair in state.table" :key="pair.id">
+      <div class="pair" v-for="pair in state.table" :key="pair.id" :class="{'from-opponent':state.attacker==='model'}">
         <Card :card="pair.attack"/>
         <Transition name="table-defense">
           <Card v-if="pair.defense || stagedCard(pair.id)" :card="pair.defense || stagedCard(pair.id)"
-            :class="{'staged-defense':!pair.defense}"/>
+            :class="{'staged-defense':!pair.defense,'from-opponent':state.attacker==='human'}"/>
         </Transition>
         <button v-if="canCover(pair.id)" type="button" class="defense-target"
           :aria-label="t('coverTarget',{n:pair.id})" @click="cover(pair.id)"></button>
       </div>
     </TransitionGroup>
-    <section class="hand" :aria-label="t('yourCards')" :style="{'--count':hand.length}">
-      <template v-for="card in hand" :key="card">
-        <button v-if="canSelect(card)" type="button" class="hand-item card-button"
+    <TransitionGroup tag="section" name="hand-card" class="hand" :class="{'from-table':collectedBy==='human'}"
+      :aria-label="t('yourCards')" :style="{'--count':hand.length}">
+      <div v-for="card in hand" :key="card" class="hand-item">
+        <button v-if="canSelect(card)" type="button" class="card-button"
           :class="{legal:playable.size<hand.length,chosen:isSelected(card)}" :aria-pressed="isSelected(card)" @click="pick(card)">
           <Card :card="card"/>
         </button>
-        <Card v-else class="hand-item" :card="card" :class="{
+        <Card v-else :card="card" :class="{
           legal:playable.size<hand.length && playable.has(card),
           unavailable:state.turn==='human' && !playable.has(card)
         }"/>
-      </template>
-    </section>
-    <div v-if="bot" class="durak-prompt">
-      <div v-if="canInput || data.result.status==='finished'" class="durak-actions">
+      </div>
+    </TransitionGroup>
+    <div class="durak-prompt" :class="{'with-actions':bot}">
+      <div v-if="bot && (canInput || data.result.status==='finished')" class="durak-actions">
         <button v-if="data.result.status==='finished'" class="game-button primary" :disabled="pending"
           @click="write('rematch')">{{ t('rematch') }}</button>
         <template v-else>
@@ -170,7 +188,6 @@ function fan(i,n) {
       </div>
       <StatusLine>{{ hint }}</StatusLine>
     </div>
-    <StatusLine v-else>{{ hint }}</StatusLine>
   </section>
   </template>
   <template v-else>

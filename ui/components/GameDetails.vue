@@ -11,6 +11,7 @@ const suits = {C:'♣',D:'♦',H:'♥',S:'♠'};
 const cardEvents = ['attack','defend','transfer','throw_in','take','finish','taken','discarded'];
 const shotResults = {miss:'shotMiss',hit:'shotHit',sunk:'shotSunk'};
 function describe({type,card,target,cell,result,size,uci,reason,check}) {
+  if (type==='resign') return t('resigned');
   if (type==='ready') return t('fleetReady');
   if (type==='fire') return navalLabel(coordinate(cell))+' · '+t(shotResults[result],{size});
   if (type==='move') return uci+(reason==='mate'?' #':check?' +':'');

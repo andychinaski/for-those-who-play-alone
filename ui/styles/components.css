@@ -23,7 +23,7 @@ body {background:#06100d}
 }
 .game-name,.subtitle {border-left:var(--edge);padding-left:var(--s4);display:flex;gap:var(--s3);align-items:center}
 .game-name img {width:1.2em}
-.trump,.setting dd>span,.status {
+.trump,.setting-option,.status {
   border-radius:var(--pill);border:var(--line);display:flex;
   align-items:center;justify-content:center;gap:var(--s2);
 }
@@ -31,15 +31,31 @@ body {background:#06100d}
 .mast-controls {margin-left:auto}
 .locale {position:relative;flex:none;color:#fff4df}
 .audio-setting {position:relative}
-.audio-button {
+.audio-button,.home-trigger {
   display:grid;place-items:center;width:36px;height:36px;padding:0;
   border:var(--line);border-radius:50%;background:#0b151ae6;color:var(--gold);cursor:pointer;
 }
-.audio-button:hover,.audio-setting:focus-within .audio-button {border-color:var(--gold);background:#152127}
+.audio-button:hover,.audio-setting:focus-within .audio-button,.home-trigger:hover {border-color:var(--gold);background:#152127}
 .audio-button[aria-pressed="false"] {color:var(--muted)}
-.audio-button svg {width:17px;height:17px}
+.audio-button svg,.home-trigger svg {width:17px;height:17px}
 .audio-slash {stroke-width:2}
-.audio-button:focus-visible,.volume-panel input:focus-visible {outline:1px solid var(--gold);outline-offset:3px}
+.audio-button:focus-visible,.volume-panel input:focus-visible,.home-trigger:focus-visible {outline:1px solid var(--gold);outline-offset:3px}
+.home-dialog {
+  width:min(440px,calc(100% - 32px));padding:24px;
+  border:var(--line);border-radius:16px;background:#0d191e;color:var(--cream);
+  text-align:center;box-shadow:0 12px 40px #000b;
+}
+.home-dialog::backdrop {background:#02080bc7}
+.home-dialog h2 {margin-bottom:10px;font-size:var(--title)}
+.home-dialog p {color:var(--muted)}
+.home-dialog-actions {display:grid;gap:8px;max-width:220px;margin:20px auto 0}
+.scene .stage>.felt.game-field {
+  position:relative;
+  padding-block-start:66px;
+}
+.game-field>.home-trigger {
+  position:absolute;z-index:3;inset-block-start:14px;inset-inline-start:18px;
+}
 .volume-panel {
   display:none;position:absolute;z-index:6;top:100%;right:0;width:154px;
   grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:8px 11px;
@@ -135,16 +151,29 @@ footer::before,footer::after {width:25cqw;opacity:.62}
 .setting {position:relative;display:grid;grid-template-columns:34% 1fr;align-items:center;min-height:5.5cqw}
 .setting dt {font-size:var(--lead);padding-left:var(--s2)}
 .setting dd {display:flex;gap:var(--s2)}
-.setting dd>span,.setting dd>button {flex:1;min-height:3.4cqw;text-align:center;padding:var(--s1);background:#00140755}
-.setting dd>button,.game-button {border:var(--line);border-radius:var(--pill);color:inherit;font:inherit;cursor:pointer}
+.setting-option {
+  flex:1;min-width:0;min-height:3.4cqw;text-align:center;padding:var(--s1);
+  background:#00140755;color:inherit;font:inherit;
+}
+.setting-option-text,.setting-copy {display:grid;min-width:0}
+.setting-option-text>.setting-copy,.setting-copy>*,.setting-copy::after {grid-area:1 / 1}
+/* Reserve space for both labels and for the bold selected state. */
+.setting-copy::after {content:attr(data-copy);font-weight:bold;visibility:hidden}
+.settings-hidden {visibility:hidden}
+.setting dd>button,.game-button {cursor:pointer}
+.game-button {border:var(--line);border-radius:var(--pill);color:inherit;font:inherit}
 .setting dd>button:hover,.game-button:hover:not(:disabled) {border-color:var(--gold)}
 .game-button {min-height:36px;padding:5px 16px;background:#0b151ae6}
 .game-button.primary {background:var(--selected);color:var(--ink)}
 .game-button:disabled {opacity:.55;cursor:default}
-.rules .game-button {margin-top:var(--s4)}
 .setting .active {background:var(--selected);color:var(--ink);font-weight:bold;text-shadow:none;box-shadow:0 .3em .6em #0005}
-.setting dd>span:only-child {flex:0 1 77%;margin-inline:auto}
-.rules .status {margin-top:4.75cqw;font-size:max(16px,1.85cqw)}
+.setting-option:only-child {flex:0 1 auto;min-inline-size:77%;max-inline-size:100%;margin-inline:auto}
+.settings-footer {
+  width:100%;margin-top:4.75cqw;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;
+}
+.settings-footer>.status,.settings-footer>.settings-launch {grid-area:1 / 1}
+.settings-footer .status {font-size:max(16px,1.85cqw)}
+.settings-launch-error {margin-top:6px;color:#ffc69b;font-size:var(--small);text-align:center}
 @container (max-width:680px) {
   .rules .felt {padding:16px 0;gap:16px}
   .menu h1,.rules h1 {height:auto}
@@ -156,9 +185,9 @@ footer::before,footer::after {width:25cqw;opacity:.62}
   .cover h2 {font-size:clamp(17px,4.6cqw,26px)}
   .settings {width:90%}
   .setting {padding-block:12px;gap:8px;grid-template-columns:1fr}
-  .setting dd>span,.setting dd>button {padding:8px 4px}
+  .setting-option {padding:8px 4px}
   .menu .status,.rules .status {padding:12px;width:92%;border-radius:18px}
-  .rules .status {margin:0}
+  .settings-footer {margin:0}
   footer {margin:0}
   footer::before,footer::after {width:6cqw}
 }

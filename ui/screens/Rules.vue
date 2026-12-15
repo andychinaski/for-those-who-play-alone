@@ -37,7 +37,8 @@ async function play() {
       interactive @select="opponent=$event"/>
   </dl>
   <dl v-if="game==='battleship'" class="settings">
-    <SettingRow :label="t('firstMove')" :options="[t('you'),t(bot?'bot':'agent'),t('randomChoice')]"
+    <SettingRow :label="t('firstMove')" :options="[t('you'),t('agent'),t('randomChoice')]"
+      :alternate-options="[null,t('bot')]" :alternate="bot"
       :active="first" :interactive="bot" @select="first=$event"/>
     <SettingRow :label="t('onHit')" :options="[t('extraShot'),t('alternate')]"
       :active="repeat" :interactive="bot" @select="repeat=$event"/>
@@ -50,7 +51,8 @@ async function play() {
       :active="color" :interactive="bot" @select="color=$event"/>
     <SettingRow :label="t('firstMove')" :options="[t('white')]"/>
     <SettingRow :label="t('time')" :options="[t('unlimited')]"/>
-    <SettingRow v-if="!bot" :label="t('chatMoves')" :options="[t('chessExamples')]"/>
+    <SettingRow :label="t('moveMethod')" :options="[t('chessExamples')]"
+      :alternate-options="[t('chessClick')]" :alternate="bot"/>
     <SettingRow :label="t('drawLabel')" :options="[t('drawRules')]"/>
   </dl>
   <dl v-else class="settings">
@@ -59,11 +61,13 @@ async function play() {
     <SettingRow :label="t('deck')" :options="[t('deckSize')]"/>
     <SettingRow :label="t('firstMove')" :options="[t('lowestTrump')]"/>
     <SettingRow :label="t('attackLimit')" :options="[t('attackLimitRule')]"/>
-    <SettingRow :label="t('transfer')" :options="[transferChoice ? t('fromSecond') : t('disabled')]"/>
+    <SettingRow :label="t('transfer')" :options="[t('fromSecond')]"
+      :alternate-options="[t('disabled')]" :alternate="!transferChoice"/>
   </dl>
-  <template v-if="bot">
-    <button class="game-button primary" type="button" :disabled="busy" @click="play">{{ t('play') }}</button>
-    <p v-if="error" role="alert">{{ t('startFailed') }}</p>
-  </template>
-  <StatusLine v-else chat>{{ t('confirmRules') }}</StatusLine>
+  <div class="settings-footer">
+    <StatusLine chat :class="{'settings-hidden':bot}">{{ t('confirmRules') }}</StatusLine>
+    <button class="settings-launch game-button primary" :class="{'settings-hidden':!bot}"
+      type="button" :disabled="busy || !bot" @click="play">{{ t('play') }}</button>
+    <p v-if="bot && error" class="settings-launch-error" role="alert">{{ t('startFailed') }}</p>
+  </div>
 </template>

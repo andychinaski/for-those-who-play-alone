@@ -52,11 +52,11 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
       const path = url.pathname;
       const game = getGame();
       if (!game) throw error('UNAVAILABLE', 503, 'Server is starting or stopping');
-      const session = /^\/api\/v1\/sessions\/([^/]+)(?:\/(actions|rematch|relay|legal|history))?$/.exec(path);
+      const session = /^\/api\/v1\/sessions\/([^/]+)(?:\/(actions|rematch|resign|relay|legal|history))?$/.exec(path);
       const id = session?.[1].toLowerCase();
       const route = session?.[2];
       const page = /^\/s\/([^/]+)$/.exec(path);
-      const writable = path === '/api/v1/stop' || ['actions','rematch','relay'].includes(route);
+      const writable = path === '/api/v1/stop' || ['actions','rematch','resign','relay'].includes(route);
       const both = path === '/api/v1/sessions';
       const asset = staticAsset(path);
       if (!session && !page && !asset && !writable && !both &&
@@ -115,7 +115,7 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
       if (typeof body?.requestId === 'string' && uuid.test(body.requestId)) requestId = body.requestId;
       const kind = both ? 'create' : route === 'actions' ? 'action' : route;
       const move = kind === 'action' || kind === 'relay';
-      const fields = both ? ['game'] : ['matchId','expectedVersion'];
+      const fields = both ? ['game'] : kind==='resign' ? ['matchId'] : ['matchId','expectedVersion'];
       if (move) fields.push('action');
       if (both && body?.settings !== undefined) fields.push('settings');
       if (both && body?.chat !== undefined) fields.push('chat');
@@ -125,7 +125,7 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
           (both ? typeof body.game !== 'string' || (body.settings !== undefined && !object(body.settings)) ||
             (body.chat !== undefined && typeof body.chat !== 'boolean') ||
             (body.opponent !== undefined && typeof body.opponent !== 'string') :
-            typeof body.matchId !== 'string' || !uuid.test(body.matchId) || !version(body.expectedVersion)) ||
+            typeof body.matchId !== 'string' || !uuid.test(body.matchId) || kind!=='resign' && !version(body.expectedVersion)) ||
           move && (!object(body.action) || typeof body.action.type !== 'string'))
         throw error('INVALID_ARGUMENT', 400, 'Invalid command body');
       body.requestId = requestId.toLowerCase();

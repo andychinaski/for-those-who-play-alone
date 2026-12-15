@@ -48,20 +48,27 @@ export class GameMaster {
     const game = this.module(row.game);
     viewer = this.sessionViewer(row,viewer);
     const state = JSON.parse(row.state_json);
+    const result = JSON.parse(row.result_json);
+    const view = game.getView(state,viewer);
+    if (result.reason==='resigned') {
+      Object.assign(view,{phase:'finished',turn:null,winner:result.winner,reason:result.reason});
+      if (Object.hasOwn(view,'version')) view.version = row.version;
+    }
     const stats = viewer === 'human' ? this.db.prepare(`SELECT
       count(*) AS number,
       count(*) FILTER (WHERE json_extract(result_json,'$.winner')='human') AS human,
       count(*) FILTER (WHERE json_extract(result_json,'$.winner')='model') AS model
       FROM matches WHERE session_id=?`).get(id) : undefined;
     return {sessionId:id,matchId:row.id,game:row.game,version:row.version,...(stats && {stats:{...stats}}),
-      state:game.getView(state,viewer),viewUrl:this.url+'/s/'+id,
+      state:view,viewUrl:this.url+'/s/'+id,
       viewer,opponent:row.opponent,chat:Boolean(row.chat),settings:JSON.parse(row.settings_json),
-      result:JSON.parse(row.result_json),legal:game.getLegalActions(state,viewer)};
+      result,legal:result.status==='active'?game.getLegalActions(state,viewer):[]};
   }
   legal(id,viewer) {
     const row = this.current(id);
     const game = this.module(row.game);
-    return game.getLegalActions(JSON.parse(row.state_json),this.sessionViewer(row,viewer));
+    const participant = this.sessionViewer(row,viewer);
+    return JSON.parse(row.result_json).status==='active' ? game.getLegalActions(JSON.parse(row.state_json),participant) : [];
   }
   history(id,viewer,limit) {
     const row = this.current(id);
@@ -80,11 +87,12 @@ export class GameMaster {
   change(kind,id,body,viewer) {
     const {requestId,...content} = body;
     const create = kind === 'create';
+    const resign = kind === 'resign';
     const path = '/api/v1/sessions'+(create ? '' : '/'+id+'/'+(kind === 'action' ? 'actions' : kind));
     const fingerprint = createHash('sha256').update(JSON.stringify(canonical({method:'POST',path,content}))).digest('hex');
     const db = this.db;
     const status = create ? 201 : 200;
-    let data;
+    let data, publish = true;
     db.exec('BEGIN IMMEDIATE');
     try {
       const row = create ? null : this.current(id);
@@ -96,7 +104,8 @@ export class GameMaster {
           opponent==='agent' && game.chatOnly && body.chat===false))
         fail('INVALID_SETTINGS',400,'Неверный режим партии');
       if (create && (opponent==='bot')!==(viewer==='human')) denied();
-      if (opponent==='agent' && game.chatOnly && viewer==='human' &&
+      if (resign && viewer!=='human') denied();
+      if (!resign && opponent==='agent' && game.chatOnly && viewer==='human' &&
           (kind!=='action' || body.action.type!==game.setupAction)) denied();
       const relay = kind === 'relay';
       if (relay && (opponent!=='agent' || viewer!=='model' || !row.chat || !game.publicActions?.includes(body.action.type))) denied();
@@ -112,10 +121,19 @@ export class GameMaster {
       }
       const now = new Date().toISOString();
       if (row && row.id !== body.matchId) fail('MATCH_CONFLICT',409,'Партия изменилась');
-      if (row && row.version !== body.expectedVersion)
+      if (row && !resign && row.version !== body.expectedVersion)
         fail('VERSION_CONFLICT',409,'Состояние уже изменилось',{currentVersion:row.version});
       let events;
-      if (create || kind === 'rematch') {
+      if (resign) {
+        if (JSON.parse(row.result_json).status==='active') {
+          const result = {status:'finished',winner:'model',reason:'resigned'};
+          db.prepare('UPDATE matches SET result_json=?,version=version+1 WHERE id=?')
+            .run(JSON.stringify(result),row.id);
+          events = [{type:'resign'}];
+        } else {
+          publish = false;
+        }
+      } else if (create || kind === 'rematch') {
         const settings = create ? body.settings ?? {} : JSON.parse(row.settings_json);
         if (!game.validSettings(settings)) fail('INVALID_SETTINGS',400,'Неверные настройки');
         const prior = row && JSON.parse(row.result_json);
@@ -145,11 +163,14 @@ export class GameMaster {
       }
       data = relay ? {sessionId:id,matchId:row.id,version:row.version+1} : this.state(id,viewer);
       db.prepare('INSERT INTO requests VALUES (?,?,?,?,?,?)').run(requestId,fingerprint,status,JSON.stringify(data),now,viewer);
-      if (events) db.prepare('INSERT INTO actions VALUES (?,?,?,?,?,?,?)').run(data.matchId,data.version,
-        requestId,JSON.stringify(body.action.type === game.setupAction ? {type:game.setupAction} : body.action),now,actor,JSON.stringify(events));
+      if (events) {
+        const action = resign ? {type:'resign'} : body.action.type===game.setupAction ? {type:game.setupAction} : body.action;
+        db.prepare('INSERT INTO actions VALUES (?,?,?,?,?,?,?)')
+          .run(data.matchId,data.version,requestId,JSON.stringify(action),now,actor,JSON.stringify(events));
+      }
       db.exec('COMMIT');
     } catch (error) { db.exec('ROLLBACK'); throw error; }
-    this.publish(id);
+    if (publish) this.publish(id);
     return {data,status,replay:false};
   }
 }
