@@ -141,17 +141,33 @@ function resolveMove(s,actor,input) {
   return move;
 }
 
-export function playChess(s,actor,input) {
-  const move=resolveMove(s,actor,input);
-  const uci=notation(move);
+function nextPosition(s,move) {
   let castles=s.castles;
   for (const [i,rights] of [[0,'Q'],[4,'KQ'],[7,'K'],[56,'q'],[60,'kq'],[63,'k']]) {
     if (move.from===i || move.to===i) for (const right of rights) castles=castles.replace(right,'');
   }
   const reset=/p/i.test(s.board[move.from]) || s.board[move.to]!=='.';
-  return evaluate({...s,board:moved(s.board,move),color:enemy(s.color),castles,ep:move.passed??-1,
-    halfmove:reset?0:s.halfmove+1,version:s.version+1,moves:[...s.moves,uci],
-    positions:reset||castles!==s.castles?{}:s.positions});
+  return {board:moved(s.board,move),color:enemy(s.color),castles,
+    ep:move.passed??-1,halfmove:reset?0:s.halfmove+1};
+}
+
+export function chessContinuations(position) {
+  return available(position).map(move=>({uci:notation(move),position:nextPosition(position,move)}));
+}
+
+export function chessCheck(position) {
+  return check(position.board,position.color);
+}
+
+export function chessHasMoves(position) {
+  return candidates(position).some(move=>!check(moved(position.board,move),position.color));
+}
+
+export function playChess(s,actor,input) {
+  const move=resolveMove(s,actor,input);
+  const position=nextPosition(s,move);
+  return evaluate({...s,...position,version:s.version+1,moves:[...s.moves,notation(move)],
+    positions:!position.halfmove||position.castles!==s.castles?{}:s.positions});
 }
 export const chatOnly = true;
 export const publicActions = ['move'];

@@ -169,7 +169,7 @@ test('G1-11 repeated stop and failed startup preserve data', async t => {
   await run('stop');
   assert.equal((await run('stop')).data.alreadyStopped,true);
   const db = openStorage(dbPath);
-  db.exec('PRAGMA user_version=3');
+  db.exec('PRAGMA user_version=999');
   db.close();
   const original = await readFile(dbPath);
   assert.equal((await run('start',1)).error.code,'START_FAILED');

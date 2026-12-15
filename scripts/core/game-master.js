@@ -1,5 +1,6 @@
 import { randomUUID, createHash, randomInt } from 'node:crypto';
 import { games } from './registry.js';
+import { strategies } from '../bots/index.js';
 
 export class GameError extends Error {
   constructor(code, status, message, extra = {}) { super(message); Object.assign(this, {code,status,extra}); }
@@ -23,7 +24,7 @@ export class GameMaster {
     return this.registry[id];
   }
   current(id) {
-    const row = this.db.prepare(`SELECT s.game,s.chat,m.* FROM sessions s JOIN matches m
+    const row = this.db.prepare(`SELECT s.game,s.chat,s.opponent,m.* FROM sessions s JOIN matches m
       ON m.session_id=s.id AND m.closed_at IS NULL WHERE s.id=?`).get(id);
     if (!row || !Object.hasOwn(this.registry,row.game)) fail('SESSION_NOT_FOUND',404,'Сессия не найдена');
     return row;
@@ -32,10 +33,20 @@ export class GameMaster {
     if (!players.includes(viewer)) denied();
     return viewer;
   }
+  sessionViewer(row,viewer) {
+    if (row.opponent==='bot') {
+      if (viewer==='bot') return 'model';
+      if (viewer==='model') denied();
+    }
+    return this.requireViewer(viewer);
+  }
+  botSnapshot(id) {
+    return this.current(id).opponent==='bot' ? this.state(id,'bot') : null;
+  }
   state(id,viewer) {
     const row = this.current(id);
     const game = this.module(row.game);
-    this.requireViewer(viewer);
+    viewer = this.sessionViewer(row,viewer);
     const state = JSON.parse(row.state_json);
     const stats = viewer === 'human' ? this.db.prepare(`SELECT
       count(*) AS number,
@@ -44,24 +55,24 @@ export class GameMaster {
       FROM matches WHERE session_id=?`).get(id) : undefined;
     return {sessionId:id,matchId:row.id,game:row.game,version:row.version,...(stats && {stats:{...stats}}),
       state:game.getView(state,viewer),viewUrl:this.url+'/s/'+id,
-      viewer,chat:Boolean(row.chat),settings:JSON.parse(row.settings_json),
+      viewer,opponent:row.opponent,chat:Boolean(row.chat),settings:JSON.parse(row.settings_json),
       result:JSON.parse(row.result_json),legal:game.getLegalActions(state,viewer)};
   }
   legal(id,viewer) {
     const row = this.current(id);
     const game = this.module(row.game);
-    return game.getLegalActions(JSON.parse(row.state_json),this.requireViewer(viewer));
+    return game.getLegalActions(JSON.parse(row.state_json),this.sessionViewer(row,viewer));
   }
   history(id,viewer,limit) {
     const row = this.current(id);
-    this.requireViewer(viewer);
+    this.sessionViewer(row,viewer);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) fail('INVALID_LIMIT',400,'Ожидается от 1 до 100 записей');
     return this.db.prepare(`SELECT version,actor,events_json FROM actions WHERE match_id=?
       ORDER BY version DESC LIMIT ?`).all(row.id,limit).reverse()
       .map(({version,actor,events_json}) => ({version,actor,events:JSON.parse(events_json)}));
   }
   sessions() {
-    return this.db.prepare(`SELECT s.id sessionId,s.game,m.id matchId FROM sessions s JOIN matches m
+    return this.db.prepare(`SELECT s.id sessionId,s.game,s.opponent,m.id matchId FROM sessions s JOIN matches m
       ON m.session_id=s.id AND m.closed_at IS NULL ORDER BY s.created_at`).all()
       .filter(row => Object.hasOwn(this.registry,row.game))
       .map(row => ({...row,viewUrl:this.url+'/s/'+row.sessionId}));
@@ -78,13 +89,19 @@ export class GameMaster {
     try {
       const row = create ? null : this.current(id);
       const game = this.module(create ? body.game : row.game);
-      this.requireViewer(viewer);
-      if (create && game.chatOnly && body.chat === false) fail('INVALID_SETTINGS',400,'Для этой игры нужен чат');
-      if (game.chatOnly && viewer==='human' && (kind!=='action' || body.action.type!==game.setupAction)) denied();
-      if (create && viewer === 'human') denied();
+      const opponent = create ? body.opponent ?? 'agent' : row.opponent;
+      const participant = create ? this.requireViewer(viewer) : this.sessionViewer(row,viewer);
+      if (create && (!['agent','bot'].includes(opponent) ||
+          opponent==='bot' && (!Object.hasOwn(strategies,body.game) || body.chat===true) ||
+          opponent==='agent' && game.chatOnly && body.chat===false))
+        fail('INVALID_SETTINGS',400,'Неверный режим партии');
+      if (create && (opponent==='bot')!==(viewer==='human')) denied();
+      if (opponent==='agent' && game.chatOnly && viewer==='human' &&
+          (kind!=='action' || body.action.type!==game.setupAction)) denied();
       const relay = kind === 'relay';
-      if (relay && (viewer !== 'model' || !row.chat || !game.publicActions?.includes(body.action.type))) denied();
-      const actor = relay ? 'human' : viewer;
+      if (relay && (opponent!=='agent' || viewer!=='model' || !row.chat || !game.publicActions?.includes(body.action.type))) denied();
+      if (viewer==='bot' && kind!=='action') denied();
+      const actor = relay ? 'human' : participant;
       const previous = db.prepare('SELECT actor,fingerprint,http_status FROM requests WHERE id=?').get(requestId);
       if (previous) {
         if (previous.actor !== viewer || previous.fingerprint !== fingerprint)
@@ -106,8 +123,8 @@ export class GameMaster {
         game.assertState(state);
         if (create) {
           id = randomUUID();
-          db.prepare('INSERT INTO sessions(id,game,created_at,chat) VALUES (?,?,?,?)')
-            .run(id,body.game,now,Number(body.chat ?? game.chatOnly ?? false));
+          db.prepare('INSERT INTO sessions(id,game,created_at,chat,opponent) VALUES (?,?,?,?,?)')
+            .run(id,body.game,now,Number(opponent==='agent' && (body.chat ?? game.chatOnly ?? false)),opponent);
         } else {
           const result = prior.status === 'active' ? {status:'interrupted'} : prior;
           db.prepare('UPDATE matches SET closed_at=?,result_json=? WHERE id=?').run(now,JSON.stringify(result),row.id);

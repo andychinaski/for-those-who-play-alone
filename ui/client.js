@@ -1,5 +1,6 @@
 import {createApp} from 'vue';
 import App from './App.vue';
+import {unlockAudio} from './audio.js';
 import './styles/tokens.css';
 import './styles/typography.css';
 import './styles/themes.css';
@@ -7,4 +8,6 @@ import './styles/components.css';
 import './styles/cards.css';
 import './styles/battleship.css';
 import './styles/chess.css';
+window.addEventListener('click',unlockAudio,true);
+window.addEventListener('keydown',unlockAudio,true);
 createApp(App).mount('#app');

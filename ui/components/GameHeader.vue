@@ -1,5 +1,6 @@
 <script setup>
 import {t} from '../../localization/index.js';
+import AudioControls from './AudioControls.vue';
 import LanguageMenu from './LanguageMenu.vue';
 
 defineProps({game:String,subtitle:String});
@@ -13,6 +14,9 @@ defineProps({game:String,subtitle:String});
       <img v-else src="../../assets/icons/spade.svg" alt="">{{ t(game) }}
     </span>
     <span v-if="subtitle" class="subtitle">{{ subtitle }}</span>
-    <LanguageMenu/>
+    <div class="mast-controls">
+      <AudioControls/>
+      <LanguageMenu/>
+    </div>
   </header>
 </template>

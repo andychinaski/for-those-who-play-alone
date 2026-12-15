@@ -129,7 +129,8 @@ export function modelView(state) {
   const {phase,turn,winner,version,settings,shots,checked} = publicView(state);
   return {phase,turn,winner,version,settings,
     checked:checked.model.map(label),
-    shots:shots.map(({cell,actor,result,size})=>({actor,result,cell:label(cell),...(size && {size})}))};
+    shots:shots.map(({cell,actor,result,size,sunk})=>({actor,result,cell:label(cell),
+      ...(size && {size}),...(actor==='model' && sunk && {sunk:sunk.map(label)})}))};
 }
 
 export function playerView(state) {

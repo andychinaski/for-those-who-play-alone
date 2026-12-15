@@ -19,7 +19,7 @@ function describe({type,card,target,cell,result,size,uci,reason,check}) {
     target && t('target',{target})].filter(Boolean).join(' ');
 }
 const rows = computed(()=>props.history.map(entry=>({
-  version:entry.version,actor:t(entry.actor==='human'?'you':'agent'),
+  version:entry.version,actor:t(entry.actor==='human'?'you':data.value.opponent==='bot'?'bot':'agent'),
   move:entry.events.map(describe).join(' · ')
 })));
 const diagnostics = computed(()=>[

@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-export const schemaVersion = 2;
+export const schemaVersion = 3;
 export function openStorage(path) {
   const db = new DatabaseSync(path);
   try {

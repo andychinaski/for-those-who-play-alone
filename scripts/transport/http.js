@@ -7,9 +7,9 @@ const assets = new Map([
   ['/client.js', ['client.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
 ]);
-const mediaTypes = {webp:'image/webp',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2'};
+const mediaTypes = {webp:'image/webp',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2',wav:'audio/wav'};
 function staticAsset(path) {
-  const media = /^\/assets\/[\w-]+\.(webp|png|svg|woff2)$/.exec(path);
+  const media = /^\/assets\/[\w-]+\.(webp|png|svg|woff2|wav)$/.exec(path);
   if (media && existsSync(new URL('../../dist'+path,import.meta.url)))
     return [path.slice(1),mediaTypes[media[1]]];
   return assets.get(path);
@@ -98,12 +98,15 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
       const control = supplied.length === secret.length && timingSafeEqual(supplied,secret);
       const viewer = access.viewer(req,id ?? 'create');
       if ((req.headers.origin && req.headers.origin !== config.url) ||
-          ((both || path === '/api/v1/stop') && !control) ||
+          (path === '/api/v1/stop' && !control) ||
           (session && !viewer) ||
           (viewer === 'human' && req.headers.origin !== config.url))
         throw error('FORBIDDEN', 403, 'Invalid control credentials');
       const body = await readJson(req);
       if (!getGame()) throw error('UNAVAILABLE', 503, 'Server is stopping');
+      const browserCreate = both && body?.opponent==='bot' && req.headers.origin===config.url &&
+        req.headers['x-gm-control']===undefined && req.headers['x-gm-model']===undefined;
+      if (both && !control && !browserCreate) throw error('FORBIDDEN',403,'Invalid control credentials');
       if (path === '/api/v1/stop') {
         if (!exact(body)) throw error('INVALID_ARGUMENT', 400, 'Expected empty object');
         stop(res);
@@ -116,16 +119,18 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
       if (move) fields.push('action');
       if (both && body?.settings !== undefined) fields.push('settings');
       if (both && body?.chat !== undefined) fields.push('chat');
+      if (both && body?.opponent !== undefined) fields.push('opponent');
       const object = value => value && typeof value === 'object' && !Array.isArray(value);
       if (!requestId || !exact(body, 'requestId', ...fields) ||
           (both ? typeof body.game !== 'string' || (body.settings !== undefined && !object(body.settings)) ||
-            (body.chat !== undefined && typeof body.chat !== 'boolean') :
+            (body.chat !== undefined && typeof body.chat !== 'boolean') ||
+            (body.opponent !== undefined && typeof body.opponent !== 'string') :
             typeof body.matchId !== 'string' || !uuid.test(body.matchId) || !version(body.expectedVersion)) ||
           move && (!object(body.action) || typeof body.action.type !== 'string'))
         throw error('INVALID_ARGUMENT', 400, 'Invalid command body');
       body.requestId = requestId.toLowerCase();
       if (!both) body.matchId = body.matchId.toLowerCase();
-      const result = game.change(kind,id,body,viewer);
+      const result = game.change(kind,id,body,browserCreate?'human':viewer);
       return ok(result.data, result.status);
     } catch (err) {
       if (err instanceof GameError) return json(err.status, {ok:false, error:{code:err.code,message:err.message,...err.extra}});

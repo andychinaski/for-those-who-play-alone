@@ -6,8 +6,9 @@
   background:linear-gradient(120deg,#24120a,#60351b,#251009);box-shadow:0 6px 0 #200e06,0 12px 22px #000b;
 }
 .chess-grid small {font-weight:bold;line-height:1.75;color:var(--gold)}
-.chess-grid div {
+.chess-square {
   aspect-ratio:1;display:grid;place-content:center;color:#18120f;
+  padding:0;border:0;border-radius:0;
   font:4.65cqw/1 'Segoe UI Symbol','DejaVu Sans',serif;
   background:linear-gradient(125deg,#ffe4ad,#dba364);
   text-shadow:0 1px 1px #ffdaa2,0 3px 4px #0009;
@@ -16,8 +17,14 @@
 .chess-grid .ivory {color:#fff2cf;text-shadow:0 2px 2px #1f1205,0 3px 6px #000;-webkit-text-stroke:1px #523319}
 .chess-grid .recent {box-shadow:inset 0 0 0 .4cqw #f9db56,inset 0 0 2cqw #a55f03}
 .chess-grid .check {background:#b13720}
+.chess-grid button {cursor:pointer}
+.chess-grid button:focus-visible {z-index:1;outline:2px solid #fff2cf;outline-offset:-3px}
+.chess-grid .square-selected {box-shadow:inset 0 0 0 3px #f9db56}
+.chess-grid .square-target {box-shadow:inset 0 0 0 2px #285c44}
+.promotion-controls {display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.promotion-controls .game-button {padding:2px 6px}
 @container(max-width:780px) {
   .chess-layout {grid-template-columns:min(100%,530px);justify-content:center;gap:12px}
   .chess-layout aside {margin-top:0}
-  .chess-grid div {font-size:min(9cqw,49px)}
+  .chess-square {font-size:min(9cqw,49px)}
 }

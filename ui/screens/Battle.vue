@@ -2,10 +2,13 @@
 import {t,navalLabel} from '../../localization/index.js';
 import {computed,ref} from 'vue';
 import Statistics from '../components/Statistics.vue';
-import {cells,line,canPlace,randomFleet,fleetSizes} from '../../scripts/games/battleship.js';
+import {cells,coordinate,line,canPlace,randomFleet,fleetSizes} from '../../scripts/games/battleship.js';
 
-const props = defineProps({data:Object,online:Boolean});
+const props = defineProps({data:Object,online:Boolean,interactive:Boolean});
+const emit = defineEmits(['action']);
 const state = computed(()=>props.data.state);
+const targets = computed(()=>new Map(props.interactive ? props.data.legal
+  .filter(move=>move.type==='fire').map(move=>[coordinate(move.cell),move]) : []));
 const placing = computed(()=>state.value.phase==='placement');
 const ships = ref([]), vertical = ref(false), busy = ref(false), warning = ref(''), hover = ref(null);
 const sizes = [4,3,2,1], size = ref(4);
@@ -67,7 +70,7 @@ const fields = computed(()=>(placing.value?['model']:['model','human']).map(acto
 </script>
 <template>
   <div class="naval" :class="{placing}">
-    <Statistics v-if="!placing" :stats="data.stats"/>
+    <Statistics v-if="!placing" :stats="data.stats" :bot="data.opponent==='bot'"/>
     <section v-for="field in fields" :key="field.actor" class="ocean">
       <h2>{{ field.title }} <small v-if="!placing">· {{ field.count }}/10</small></h2>
       <div class="sea-grid" @mouseleave="hover=null">
@@ -76,6 +79,8 @@ const fields = computed(()=>(placing.value?['model']:['model','human']).map(acto
           <span v-if="i%10===0">{{ i/10+1 }}</span>
           <button v-if="placing" :aria-label="navalLabel(i)" :disabled="busy" @mouseenter="hover=i" @click="select(i)"
             :class="{...hull(i),preview:preview.includes(i)&&valid}"/>
+          <button v-else-if="field.actor==='human' && targets.has(i)" type="button" class="water fire-cell"
+            :aria-label="navalLabel(i)" @click="emit('action',targets.get(i))"></button>
           <span v-else class="water" :class="[field.marks[i],field.actor==='model'&&hull(i)]">
             {{ !field.marks[i]?'':field.marks[i]==='checked'?'·':field.marks[i]==='miss'?'•':'×' }}
           </span>

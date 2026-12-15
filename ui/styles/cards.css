@@ -52,9 +52,21 @@
   .table-pair-enter-from,.table-defense-enter-from {opacity:0;transform:translateY(-8px)}
 }
 .hand {--card:7.15cqw;min-height:13.8cqw;width:94%;flex-wrap:wrap;row-gap:12px}
-.hand .card+.card {margin-left:clamp(calc(-.64 * var(--card)),calc((74cqw - var(--card)) / max(1,var(--count) - 1) - var(--card)),-.5cqw)}
+.hand-item+.hand-item {margin-left:clamp(calc(-.64 * var(--card)),calc((74cqw - var(--card)) / max(1,var(--count) - 1) - var(--card)),-.5cqw)}
 .hand .legal {transform:translateY(-10%);outline:3px solid var(--gold)}
 .hand .unavailable {filter:brightness(.7)}
+.card-button {flex:none;border:0;padding:0;border-radius:calc(var(--card)*.1);background:none;cursor:pointer}
+.hand .chosen {transform:translateY(-16%);outline:3px solid var(--gold);z-index:1}
+.staged-defense {opacity:.72}
+.defense-target {
+  position:absolute;inset:0;border:1px dashed var(--gold);background:#ecc78b19;
+  border-radius:calc(var(--card)*.1);cursor:pointer;
+}
+.defense-target:hover {background:#ecc78b33}
+.durak-prompt {grid-area:hint;display:grid;justify-items:center;gap:8px;width:100%}
+.durak-prompt .status {grid-area:auto}
+.durak-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.game-error {color:#ffc69b;margin-block:8px}
 .board .status {min-height:max(36px,3.6cqw);width:max-content;max-width:94%;min-width:45%;background:#00301ccc}
 @container (min-width:781px) {
   .pair {flex:none}
@@ -76,6 +88,6 @@
   .field {width:94%;min-height:min(34cqw,162px);flex-wrap:wrap;padding:10px;--card:clamp(39px,14cqw,74px)}
   .field::before {transform:none;inset:0;border-radius:16px}
   .hand {--card:min(16cqw,74px);min-height:calc(var(--card)*1.6)}
-  .hand .card+.card {margin-left:clamp(calc(-.58 * var(--card)),calc((90cqw - var(--card)) / max(1,var(--count) - 1) - var(--card)),-.6cqw)}
+  .hand-item+.hand-item {margin-left:clamp(calc(-.58 * var(--card)),calc((90cqw - var(--card)) / max(1,var(--count) - 1) - var(--card)),-.6cqw)}
   .board .status {padding:8px 14px}
 }

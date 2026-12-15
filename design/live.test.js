@@ -36,6 +36,7 @@ test('Play Alone screens, media and live human view after move and rematch', {ti
     ...readdirSync('dist/assets').map(file=>'/assets/'+file)]) {
     const response=await fetch(url+path);
     assert.equal(response.status,200,path);
+    if (path.endsWith('.wav')) assert.equal(response.headers.get('content-type'),'audio/wav');
     await response.arrayBuffer();
   }
   const base='/api/v1/sessions/'+id;

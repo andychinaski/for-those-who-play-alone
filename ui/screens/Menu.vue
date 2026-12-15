@@ -16,12 +16,13 @@ const games = [
 <template>
   <h1>{{ t('chooseGame') }}</h1>
   <section class="catalog" :aria-label="t('games')">
-    <article v-for="game in games" :key="game.id" class="cover" :class="{available:game.available}">
+    <component :is="game.available?'a':'article'" v-for="game in games" :key="game.id"
+      :href="game.available?'/settings/'+game.id:undefined" class="cover" :class="{available:game.available}">
       <img :src="game.art" alt="">
       <h2>{{ t(game.id) }}</h2>
       <i class="ornament" aria-hidden="true">◇</i>
       <small v-if="!game.available"><img src="../../assets/icons/gear.svg" alt="">{{ t('inDevelopment') }}</small>
-    </article>
+    </component>
   </section>
   <StatusLine chat>{{ t('invite') }}</StatusLine>
   <GameFooter/>

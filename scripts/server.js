@@ -8,6 +8,7 @@ import { accessFor } from './core/access.js';
 import { GameMaster } from './core/game-master.js';
 import { httpHandler } from './transport/http.js';
 import { attachLive } from './transport/websocket.js';
+import { scheduleBots } from './bots/scheduler.js';
 
 const config = loadConfig();
 const access = accessFor(config.dataDir);
@@ -15,11 +16,12 @@ const key = readFileSync(join(config.dataDir,'control.key'));
 if (key.length !== 32) throw new Error('Invalid control key');
 if (readFileSync(join(config.dataDir,'port'),'utf8') !== String(config.port))
   throw new Error('Port differs from data directory configuration');
-let bootId, live, game, db, stopping = false;
+let bootId, live, game, db, bots, stopping = false;
 const getGame = () => stopping ? undefined : game;
 function stop(response) {
   if (stopping) return;
   stopping = true;
+  bots?.close();
   const close = () => {
     live?.close();
     server.close(() => db?.close());
@@ -47,7 +49,12 @@ server.listen({host:'127.0.0.1',port:config.port,exclusive:true}, () => {
     db.prepare('SELECT count(*) FROM sessions').get();
     bootId = randomUUID();
     live = attachLive(server,{config,access,getGame,bootId});
-    game = new GameMaster(db,config.url,live.publish);
+    game = new GameMaster(db,config.url,id=>{
+      live.publish(id);
+      bots.schedule(id);
+    });
+    bots = scheduleBots(game);
+    for (const session of game.sessions()) if (session.opponent==='bot') bots.schedule(session.sessionId);
   } catch (err) {
     console.error(err);
     process.exitCode = 1;

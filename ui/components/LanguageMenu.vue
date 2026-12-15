@@ -1,6 +1,7 @@
 <script setup>
 import {onMounted,onUnmounted,ref} from 'vue';
 import {languages,locale,setLocale,t} from '../../localization/index.js';
+import {playEffect} from '../audio.js';
 import LanguageFlag from './LanguageFlag.vue';
 
 const control = ref(null);
@@ -21,6 +22,7 @@ function closeAndFocus() {
 }
 
 function choose(language) {
+  if (language!==locale.value) playEffect('ui');
   setLocale(language);
   closeAndFocus();
 }

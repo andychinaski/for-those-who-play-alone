@@ -60,7 +60,7 @@ test('database survives reopening and rejects newer schema', async () => {
     db.close();
     db = openStorage(path);
     assert.equal(new GameMaster(db, 'http://localhost:47864', undefined, {counter}).state(session.sessionId,'model').state.value, 1);
-    db.exec('PRAGMA user_version=3'); db.close();
+    db.exec('PRAGMA user_version=999'); db.close();
     assert.throws(() => openStorage(path), /Unsupported database schema version/);
   } finally { rmSync(dir, {recursive:true, force:true}); }
 });
