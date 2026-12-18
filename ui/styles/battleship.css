@@ -3,20 +3,16 @@
 .tabletop h2 {font-size:max(21px,2.4cqw);text-align:center;margin-bottom:1cqw}
 .naval {width:100%;display:grid;grid-template-columns:14% 39% 39%;gap:3%;align-items:center;justify-content:center}
 .naval.placing {grid-template-columns:44% 40%;gap:6%}
-.sea-grid {display:grid;grid-template-columns:repeat(11,1fr);color:var(--gold);text-align:center;align-items:center}
+.sea-grid {position:relative;display:grid;grid-template-columns:repeat(11,1fr);color:var(--gold);text-align:center;align-items:center}
 .sea-grid>* {aspect-ratio:1;display:grid;place-items:center}
 .sea-grid button,.water {background:#041624ab;border:1px solid #8da7a939;padding:0;width:100%;font:bold 2.8cqw/1 Georgia;color:white}
 .sea-grid button,.dock button {cursor:pointer}
-.sea-grid .vessel,.sea-grid .preview {background:var(--selected);border:2px solid #162835;border-radius:20%;box-shadow:inset 0 0 0 2px #856539}
-.sea-grid .vessel {border-radius:48%;background:linear-gradient(135deg,#fff1ce,#c5995a);box-shadow:inset 0 0 0 2px #87653d,inset 0 0 0 4px #f7dfb0}
-.sea-grid .west {border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
-.sea-grid .east {border-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
-.sea-grid .north {border-top:0;border-top-left-radius:0;border-top-right-radius:0}
-.sea-grid .south {border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.ship.wreck {filter:brightness(.65) saturate(.7)}
+.sea-grid .vessel {position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;pointer-events:none;z-index:1}
 .sea-grid .preview {opacity:.55}
-.sea-grid .vessel.hit {color:#971f11;text-shadow:none}
-.sea-grid .hit,.legend span {color:#ff714f;text-shadow:0 1px 3px #401500}
-.sea-grid .sunk,.legend b {background:#872d20;color:var(--cream)}
+.sea-grid .shot-mark {position:relative;z-index:2}
+.sea-grid .hit,.sea-grid .sunk,.legend span {color:#ff714f;text-shadow:0 0 2px #fff3d9,0 1px 3px #401500}
+.legend b {background:#872d20;color:var(--cream)}
 .sea-grid .checked {color:#b4c6cf}
 .sea-grid .fire-cell:hover,.sea-grid .fire-cell:focus-visible {
   outline:2px solid var(--gold);outline-offset:-2px;background:#a28b5440;
@@ -32,6 +28,7 @@
 .dock button:disabled {opacity:.5;cursor:default}
 .lengths {display:flex;gap:4px}
 .lengths button {flex:1}
+.lengths .ship {width:75%;height:1.35em;display:block;margin:auto}
 @container(max-width:780px) {
   .naval,.naval.placing {grid-template-columns:min(96%,430px);gap:16px}
   .board .tabletop {padding-block:16px}

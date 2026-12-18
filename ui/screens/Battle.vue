@@ -2,6 +2,7 @@
 import {t,navalLabel} from '../../localization/index.js';
 import {computed,ref} from 'vue';
 import Statistics from '../components/Statistics.vue';
+import Ship from '../components/Ship.vue';
 import {cells,coordinate,line,canPlace,randomFleet,fleetSizes} from '../../scripts/games/battleship.js';
 
 const props = defineProps({data:Object,online:Boolean,interactive:Boolean});
@@ -33,8 +34,11 @@ function select(i) {
 // The public snapshot identifies the accepted draft, never its contents.
 const storageKey = id=>'play-alone:fleet:'+id;
 const own = computed(()=>{
-  if (placing.value) return ships.value.flat();
-  try { return JSON.parse(localStorage.getItem(storageKey(state.value.placementId)))?.flat() || []; }
+  if (placing.value) return ships.value;
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey(state.value.placementId)));
+    return Array.isArray(saved)?saved:[];
+  }
   catch { return []; }
 });
 async function confirm() {
@@ -54,16 +58,19 @@ async function confirm() {
   } catch { warning.value = 'storageError'; }
   finally { busy.value = false; }
 }
-function hull(i) {
-  const has = n=>own.value.includes(n);
-  if (!has(i)) return {};
-  return {vessel:true,west:i%10>0&&has(i-1),east:i%10<9&&has(i+1),north:has(i-10),south:has(i+10)};
+const upright = ship=>ship.length>1&&Math.max(...ship)-Math.min(...ship)>9;
+function hullArea(ship) {
+  const start = Math.min(...ship);
+  const [rows,cols] = upright(ship)?[ship.length,1]:[1,ship.length];
+  return `${Math.floor(start/10)+2} / ${start%10+2} / span ${rows} / span ${cols}`;
 }
 const fields = computed(()=>(placing.value?['model']:['model','human']).map(actor=>{
   const shots = state.value.shots.filter(x=>x.actor===actor);
-  const sunk = new Set(shots.flatMap(x=>x.sunk||[]));
+  const wrecks = shots.filter(x=>x.sunk).map(x=>x.sunk);
+  const sunk = new Set(wrecks.flat());
   const checked = new Set(state.value.checked?.[actor]);
   return {actor,title:actor==='model'?t('yourFleet'):t('enemyGrid'),
+    ships:actor==='model'&&own.value.length?own.value:wrecks,
     count:10-shots.filter(x=>x.result==='sunk').length,
     marks:cells.map(i=>sunk.has(i)?'sunk':checked.has(i)?'checked':shots.find(x=>x.cell===i)?.result)};
 }));
@@ -77,21 +84,24 @@ const fields = computed(()=>(placing.value?['model']:['model','human']).map(acto
         <span/><span v-for="c in t('navalColumns')" :key="c">{{ c }}</span>
         <template v-for="i in cells" :key="i">
           <span v-if="i%10===0">{{ i/10+1 }}</span>
-          <button v-if="placing" :aria-label="navalLabel(i)" :disabled="busy" @mouseenter="hover=i" @click="select(i)"
-            :class="{...hull(i),preview:preview.includes(i)&&valid}"/>
+          <button v-if="placing" :aria-label="navalLabel(i)" :disabled="busy" @mouseenter="hover=i" @click="select(i)"/>
           <button v-else-if="field.actor==='human' && targets.has(i)" type="button" class="water fire-cell"
             :aria-label="navalLabel(i)" @click="emit('action',targets.get(i))"></button>
-          <span v-else class="water" :class="[field.marks[i],field.actor==='model'&&hull(i)]">
-            {{ !field.marks[i]?'':field.marks[i]==='checked'?'·':field.marks[i]==='miss'?'•':'×' }}
+          <span v-else class="water" :class="field.marks[i]">
+            <span v-if="field.marks[i]" class="shot-mark">{{ field.marks[i]==='checked'?'·':field.marks[i]==='miss'?'•':'×' }}</span>
           </span>
         </template>
+        <Ship v-for="ship in field.ships" :key="Math.min(...ship)" class="vessel" :length="ship.length"
+          :class="{wreck:field.marks[ship[0]]==='sunk'}" :vertical="upright(ship)" :style="{gridArea:hullArea(ship)}"/>
+        <Ship v-if="placing&&valid" class="vessel preview" :length="preview.length"
+          :vertical="upright(preview)" :style="{gridArea:hullArea(preview)}"/>
       </div>
     </section>
     <section v-if="placing" class="dock">
       <h2>{{ t('placement') }} · {{ ships.length }}/10</h2>
       <p>{{ t('placementHint') }}</p>
-      <div class="lengths"><button v-for="n in sizes" :key="n" :disabled="busy||!left(n)" :class="{chosen:size===n}" @click="size=n">
-        {{ '▪'.repeat(n) }} × {{ left(n) }}
+      <div class="lengths"><button v-for="n in sizes" :key="n" :disabled="busy||!left(n)" :aria-label="n+' × '+left(n)" :class="{chosen:size===n}" @click="size=n">
+        <Ship :length="n"/> × {{ left(n) }}
       </button></div>
       <button :disabled="busy" @click="vertical=!vertical">{{ t('rotate') }} · {{ vertical?t('down'):t('right') }}</button>
       <button :disabled="busy" @click="arrange(randomFleet())">{{ t('randomFleet') }}</button>
