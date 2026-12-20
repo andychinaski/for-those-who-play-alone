@@ -3,6 +3,8 @@ import {t,navalLabel} from '../../localization/index.js';
 import {computed,ref} from 'vue';
 import Statistics from '../components/Statistics.vue';
 import Ship from '../components/Ship.vue';
+import ShipPacks from '../components/ShipPacks.vue';
+import {shipPacks,selectedShipPack} from '../ship-packs.js';
 import {cells,coordinate,line,canPlace,randomFleet,fleetSizes} from '../../scripts/games/battleship.js';
 
 const props = defineProps({data:Object,online:Boolean,interactive:Boolean});
@@ -33,6 +35,15 @@ function select(i) {
 }
 // The public snapshot identifies the accepted draft, never its contents.
 const storageKey = id=>'play-alone:fleet:'+id;
+const packKey = id=>'play-alone:fleet-pack:'+id;
+const fleetPack = computed(()=>{
+  if (placing.value) return selectedShipPack.value;
+  try {
+    const saved = localStorage.getItem(packKey(state.value.placementId));
+    if (shipPacks.includes(saved)) return saved;
+  } catch {}
+  return selectedShipPack.value;
+});
 const own = computed(()=>{
   if (placing.value) return ships.value;
   try {
@@ -47,12 +58,14 @@ async function confirm() {
   busy.value = true;
   try {
     localStorage.setItem(storageKey(requestId),JSON.stringify(ships.value));
+    localStorage.setItem(packKey(requestId),selectedShipPack.value);
     const res = await fetch('/api/v1/sessions/'+sessionId+'/actions',{
       method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(6000),
       body:JSON.stringify({matchId,expectedVersion:version,requestId,action:{type:'place',ships:ships.value}})
     });
     if (!res.ok) {
       localStorage.removeItem(storageKey(requestId));
+      localStorage.removeItem(packKey(requestId));
       warning.value = 'fleetFailed';
     }
   } catch { warning.value = 'storageError'; }
@@ -91,7 +104,7 @@ const fields = computed(()=>(placing.value?['model']:['model','human']).map(acto
             <span v-if="field.marks[i]" class="shot-mark">{{ field.marks[i]==='checked'?'·':field.marks[i]==='miss'?'•':'×' }}</span>
           </span>
         </template>
-        <Ship v-for="ship in field.ships" :key="Math.min(...ship)" class="vessel" :length="ship.length"
+        <Ship v-for="ship in field.ships" :key="Math.min(...ship)" class="vessel" :length="ship.length" :pack="fleetPack"
           :class="{wreck:field.marks[ship[0]]==='sunk'}" :vertical="upright(ship)" :style="{gridArea:hullArea(ship)}"/>
         <Ship v-if="placing&&valid" class="vessel preview" :length="preview.length"
           :vertical="upright(preview)" :style="{gridArea:hullArea(preview)}"/>
@@ -112,4 +125,5 @@ const fields = computed(()=>(placing.value?['model']:['model','human']).map(acto
   </div>
   <p v-if="!placing&&!own.length">{{ t('fleetLocal') }}</p>
   <p v-if="!placing" class="legend">• {{ t('miss') }}　<small>· {{ t('checkedWater') }}</small>　<span>× {{ t('hit') }}</span>　<b>× {{ t('sunk') }}</b></p>
+  <ShipPacks v-if="placing" :disabled="busy"/>
 </template>
