@@ -52,6 +52,7 @@ export function applyAction(source,actor,a){
     s.opened=[...opened];
     if(s.exploded!==null||s.opened.length===s.width*s.height-s.count){
       s.phase='finished';s.turn=null;s.ended=Date.now();
+      if(s.exploded===null)s.flags=[...s.mines];
     }
   }
   return {state:s,events:[{type:a.type,cell:i}]};
