@@ -1,30 +1,39 @@
-.chess-layout {width:100%;display:grid;grid-template-columns:22% 50% 22%;gap:3%;align-items:center}
+.board[data-theme="chess"] .tabletop {gap:clamp(8px,1.3cqw,14px)}
+.chess-layout {width:100%;display:grid;grid-template-columns:minmax(0,1fr) min(52%,max(300px,calc(100dvh - 306px))) minmax(0,1fr);gap:3%;align-items:center}
 .chess-layout aside {align-self:start;margin-top:4cqw;text-align:center}
+.chess-turn-info {min-height:3em;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.chess-check {color:#ffd28a;font-weight:bold}
 .chess-grid {
-  display:grid;grid-template-columns:.52fr repeat(8,1fr) .52fr;
-  align-items:center;text-align:center;padding-top:5%;border:var(--edge);border-radius:2%;
+  position:relative;container-type:inline-size;display:grid;grid-template-columns:.52fr repeat(8,minmax(0,1fr)) .52fr;
+  align-items:center;text-align:center;padding-top:clamp(8px,2.7cqw,24px);border:var(--edge);border-radius:2%;
   background:linear-gradient(120deg,#24120a,#60351b,#251009);box-shadow:0 6px 0 #200e06,0 12px 22px #000b;
 }
-.chess-grid small {font-weight:bold;line-height:1.75;color:var(--gold)}
+.chess-grid small {font-size:clamp(11px,3cqw,16px);font-weight:bold;line-height:1.75;color:var(--gold)}
 .chess-square {
-  aspect-ratio:1;display:grid;place-content:center;color:#18120f;
+  position:relative;aspect-ratio:1;display:grid;place-content:center;color:#18120f;
   padding:0;border:0;border-radius:0;
-  font:4.65cqw/1 'Segoe UI Symbol','DejaVu Sans',serif;
+  font:clamp(20px,9cqw,52px)/1 'Segoe UI Symbol','DejaVu Sans',serif;
   background:linear-gradient(125deg,#ffe4ad,#dba364);
   text-shadow:0 1px 1px #ffdaa2,0 3px 4px #0009;
 }
 .chess-grid .dark {background:linear-gradient(130deg,#995a33,#6e351d)}
 .chess-grid .ivory {color:#fff2cf;text-shadow:0 2px 2px #1f1205,0 3px 6px #000;-webkit-text-stroke:1px #523319}
-.chess-grid .recent {box-shadow:inset 0 0 0 .4cqw #f9db56,inset 0 0 2cqw #a55f03}
+.chess-grid .recent {box-shadow:inset 0 0 0 2px #f9db56,inset 0 0 10px #a55f03}
 .chess-grid .check {background:#b13720}
 .chess-grid button {cursor:pointer}
 .chess-grid button:focus-visible {z-index:1;outline:2px solid #fff2cf;outline-offset:-3px}
 .chess-grid .square-selected {box-shadow:inset 0 0 0 3px #f9db56}
-.chess-grid .square-target {box-shadow:inset 0 0 0 2px #285c44}
-.promotion-controls {display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:8px}
-.promotion-controls .game-button {padding:2px 6px}
+.chess-grid .square-target:not(.square-empty) {box-shadow:inset 0 0 0 3px #5fe0ab}
+.chess-grid .square-target.square-empty::after {content:"";position:absolute;inset:35%;border-radius:50%;background:#125b40b3;outline:1px solid #92e8c1}
+.promotion-controls {
+  position:absolute;z-index:2;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:max-content;max-width:90%;
+  padding:12px;border:var(--edge);border-radius:12px;background:#1f120c;box-shadow:0 12px 30px #000c;display:grid;gap:10px;
+}
+.promotion-pieces {display:flex;gap:5px;justify-content:center}
+.promotion-controls .game-button {width:clamp(42px,11cqw,56px);height:clamp(42px,11cqw,56px);padding:0;font:clamp(27px,9cqw,44px)/1 'Segoe UI Symbol','DejaVu Sans',serif;color:#18120f;background:#dba364}
+.promotion-controls .game-button.ivory {color:#fff2cf}
+.promotion-controls .game-button:hover {background:#ffe4ad}
 @container(max-width:780px) {
   .chess-layout {grid-template-columns:min(100%,530px);justify-content:center;gap:12px}
   .chess-layout aside {margin-top:0}
-  .chess-square {font-size:min(9cqw,49px)}
 }

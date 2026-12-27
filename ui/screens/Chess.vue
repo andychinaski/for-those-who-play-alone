@@ -27,13 +27,11 @@ function select(square) {
 }
 </script>
 <template>
-  <div class="chess-layout">
+  <div class="chess-layout" @keydown.esc="selected=null;promotions=[]">
     <aside><Statistics :stats="data.stats" :bot="data.opponent==='bot'"/>
-      <strong>{{ t(s.reason || (s.color==='w'?'whiteTurn':'blackTurn')) }}</strong>
-      <p v-if="s.inCheck&&!s.reason">{{ t('check') }}</p>
-      <div v-if="interactive && promotions.length" class="promotion-controls" :aria-label="t('promotion')">
-        <button v-for="move in promotions" :key="move.uci" class="game-button" type="button"
-          :aria-label="t('promote'+move.uci.at(-1))" @click="emit('action',move)">{{ pieces[move.uci.at(-1)] }}</button>
+      <div class="chess-turn-info">
+        <strong>{{ t(s.reason || (s.color==='w'?'whiteTurn':'blackTurn')) }}</strong>
+        <p v-if="s.inCheck&&!s.reason" class="chess-check">{{ t('check') }}</p>
       </div>
     </aside>
     <div class="chess-grid">
@@ -43,11 +41,18 @@ function select(square) {
           :aria-label="name(i)" :type="sources.has(name(i))||targets.has(name(i))?'button':undefined"
           :class="{dark:(i+Math.floor(i/8))%2===0, ivory:/[A-Z]/.test(s.board[i]),
             recent:s.last?.includes(name(i)), check:s.inCheck&&s.board[i]===(s.color==='w'?'K':'k'),
-            'square-target':targets.has(name(i)), 'square-selected':selected===name(i)}"
+            'square-target':targets.has(name(i)), 'square-empty':s.board[i]==='.', 'square-selected':selected===name(i)}"
           @click="(sources.has(name(i))||targets.has(name(i))) && select(name(i))">{{ pieces[s.board[i].toLowerCase()] }}</component>
         <small v-if="j%8===7">{{ name(i)[1] }}</small>
       </template>
       <small/><small v-for="i in order.slice(0,8)" :key="name(i)">{{ name(i)[0].toUpperCase() }}</small>
+      <div v-if="interactive && promotions.length" class="promotion-controls" :aria-label="t('promotion')">
+        <strong>{{ t('promotion') }}</strong>
+        <div class="promotion-pieces">
+          <button v-for="move in promotions" :key="move.uci" class="game-button" :class="{ivory:s.color==='w'}" type="button"
+            :aria-label="t('promote'+move.uci.at(-1))" :title="t('promote'+move.uci.at(-1))" @click="emit('action',move)">{{ pieces[move.uci.at(-1)] }}</button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
