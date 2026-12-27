@@ -14,6 +14,8 @@ function describe({type,card,target,cell,result,size,uci,reason,check}) {
   if (type==='resign') return t('resigned');
   if (type==='ready') return t('fleetReady');
   if (type==='fire') return navalLabel(coordinate(cell))+' · '+t(shotResults[result],{size});
+  if (type==='mark') return cell;
+  if (['open','flag','draw','undo','restart'].includes(type)) return t(type)+(cell===undefined?'':' · '+(cell+1));
   if (type==='move') return uci+(reason==='mate'?' #':check?' +':'');
   const rank = card?.slice(0,-1);
   return [cardEvents.includes(type) ? t(type) : type,card && (/[JQKA]/.test(rank) ? t('rank'+rank) : rank)+suits[card.at(-1)],

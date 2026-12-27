@@ -34,6 +34,7 @@ export class GameMaster {
     return viewer;
   }
   sessionViewer(row,viewer) {
+    if (row.opponent==='solo' && viewer!=='human') denied();
     if (row.opponent==='bot') {
       if (viewer==='bot') return 'model';
       if (viewer==='model') denied();
@@ -99,11 +100,11 @@ export class GameMaster {
       const game = this.module(create ? body.game : row.game);
       const opponent = create ? body.opponent ?? 'agent' : row.opponent;
       const participant = create ? this.requireViewer(viewer) : this.sessionViewer(row,viewer);
-      if (create && (!['agent','bot'].includes(opponent) ||
+      if (create && (!['agent','bot','solo'].includes(opponent) || Boolean(game.solo)!==(opponent==='solo') ||
           opponent==='bot' && (!Object.hasOwn(strategies,body.game) || body.chat===true) ||
           opponent==='agent' && game.chatOnly && body.chat===false))
         fail('INVALID_SETTINGS',400,'Неверный режим партии');
-      if (create && (opponent==='bot')!==(viewer==='human')) denied();
+      if (create && (opponent!=='agent')!==(viewer==='human')) denied();
       if (resign && viewer!=='human') denied();
       if (!resign && opponent==='agent' && game.chatOnly && viewer==='human' &&
           (kind!=='action' || body.action.type!==game.setupAction)) denied();
@@ -126,7 +127,7 @@ export class GameMaster {
       let events;
       if (resign) {
         if (JSON.parse(row.result_json).status==='active') {
-          const result = {status:'finished',winner:'model',reason:'resigned'};
+          const result = {status:'finished',winner:game.solo?null:'model',reason:'resigned'};
           db.prepare('UPDATE matches SET result_json=?,version=version+1 WHERE id=?')
             .run(JSON.stringify(result),row.id);
           events = [{type:'resign'}];

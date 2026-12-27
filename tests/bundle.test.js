@@ -38,7 +38,7 @@ test('G6-01/02 standalone skill, read-only resources, loopback only, restart and
     parent.replaceAll('\\','/')+'" --require="'+guard.replaceAll('\\','/')+'"';
   assert.equal((await run('status')).data.running,false);
   const first = (await run('start')).data;
-  assert.deepEqual((await run('games')).data,['durak','battleship','chess']);
+  assert.deepEqual((await run('games')).data,['durak','battleship','chess','ticTacToe','minesweeper','solitaire']);
   const game = (await run('create durak --chat true')).data;
   const state = await fetch(game.viewUrl);
   assert.equal(state.status,200);

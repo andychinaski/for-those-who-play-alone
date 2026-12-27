@@ -34,13 +34,13 @@ async function goHome() {
 <template>
   <component v-if="back || session" :is="back?'a':'button'" class="home-trigger"
     :href="back?'/':undefined" :type="back?undefined:'button'" :aria-label="t('menuBack')"
-    :title="t('menuBack')" :aria-haspopup="session?'dialog':undefined" @click="!back && open()">
+    :title="t('menuBack')" :aria-haspopup="session&&!back?'dialog':undefined" @click="!back && open()">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/>
     </svg>
   </component>
-  <dialog v-if="session" ref="dialog" class="home-dialog" :aria-labelledby="titleId"
+  <dialog v-if="session && !back" ref="dialog" class="home-dialog" :aria-labelledby="titleId"
     :aria-describedby="descriptionId" @cancel="pending && $event.preventDefault()">
     <h2 :id="titleId">{{ t('menuConfirmTitle') }}</h2>
     <p :id="descriptionId">{{ t('menuConfirmWarning') }}</p>

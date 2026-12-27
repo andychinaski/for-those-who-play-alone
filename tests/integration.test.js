@@ -59,7 +59,7 @@ test('G1-02 foreign HTTP service receives no control key and stays alive', async
 test('G1-04/05/06/08/12 isolated broadcasts, validation, rollback and concurrent writes', async t => {
   const {run,dir,dbPath,url,live,subscribe} = await fixture(t);
   const {data:server} = await run('start');
-  assert.deepEqual((await run('games')).data,['durak','battleship','chess']);
+  assert.deepEqual((await run('games')).data,['durak','battleship','chess','ticTacToe','minesweeper','solitaire']);
   for (const removed of ['counter','duel']) assert.equal((await run('create '+removed,4)).error.code,'UNKNOWN_GAME');
   const {data:a} = await run('create durak');
   const {data:b} = await run('create durak');

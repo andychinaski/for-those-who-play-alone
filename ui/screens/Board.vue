@@ -2,6 +2,9 @@
 import {t,plural} from '../../localization/index.js';
 import {playMoveSound} from '../audio.js';
 import Battle from './Battle.vue';
+import Solitaire from './Solitaire.vue';
+import Minesweeper from './Minesweeper.vue';
+import TicTacToe from './TicTacToe.vue';
 import Chess from './Chess.vue';
 import {computed,ref,watch} from 'vue';
 import {useLive} from '../live.js';
@@ -18,7 +21,9 @@ import suits from '../../assets/icons/suits.svg';
 const {message,connection,history,historyError} = useLive();
 const data = computed(()=>message.value?.data);
 const state = computed(()=>data.value?.state);
-const bot = computed(()=>data.value?.opponent==='bot');
+const newGame=computed(()=>['ticTacToe','minesweeper','solitaire'].includes(data.value?.game));
+const rulesUrl=computed(()=>'/settings/'+data.value.game+'?'+new URLSearchParams({...data.value.settings,opponent:data.value.opponent}));
+const bot = computed(()=>['bot','solo'].includes(data.value?.opponent));
 const pending = ref(false), moveError = ref(false);
 const canInput = computed(()=>bot.value && connection.value==='online' && !pending.value && state.value?.turn==='human');
 watch([()=>data.value?.matchId,()=>data.value?.version],()=>{moveError.value=false;});
@@ -36,6 +41,7 @@ async function write(endpoint,action) {
   }
 }
 const send = action=>write('actions',action);
+function newDeal(){if(data.value.result.status!=='active'||window.confirm(t('replaceGame')))write('rematch');}
 const {picked,defenseCard,staged,defending,has,stagedCard,isSelected,canSelect,canCover,pick,cover,play}
   = useDurakControls(data,canInput,send);
 const emit = defineEmits(['game']);
@@ -62,11 +68,14 @@ const hint = computed(()=>{
   if (connection.value !== 'online') return t(connection.value);
   const {result,legal,chat,game} = data.value;
   const {phase,turn,taking,inCheck} = state.value;
+  if(game==='solitaire') return t(phase==='finished'?'humanWin':'solInstructions');
+  if(game==='minesweeper') return t(phase==='finished'?(result.winner==='human'?'humanWin':'mineLost'):'mineInstructions');
   if (phase==='finished') return t(result.winner==='human'?'humanWin':result.winner==='model'?(bot.value?'botWin':'agentWin'):'drawRematch');
   if (bot.value) {
     if (phase==='placement') return t('botNavalSetup');
     if (turn!=='human') return t('botTurn');
     if (game==='battleship') return t('botNavalTurn');
+    if (game==='ticTacToe') return t('ticTurn');
     if (game==='chess') return t(inCheck?'botChessCheck':'botChessTurn');
     return t(phase==='attack'?'botDurakAttack':phase==='defend'?'botDurakDefend':'botDurakThrow');
   }
@@ -74,6 +83,7 @@ const hint = computed(()=>{
   if (!chat) return t('enableChat');
   if (turn!=='human') return t('agentTurn');
   if (game==='battleship') return t('navalTurn');
+  if (game==='ticTacToe') return t('ticInstructions');
   if (game==='chess') return t(inCheck?'chessInCheck':'chessTurn');
   const has = type=>legal.some(move=>move.type===type);
   if (phase==='defend' && !has('defend') && !has('transfer')) return t('cannotDefend');
@@ -107,21 +117,26 @@ function fan(i,n) {
 <template>
   <template v-if="data && data.game!=='durak'">
     <GameHeader :game="data.game"
-      :subtitle="data.game==='chess' ? (state.human==='w'?t('playWhite'):t('playBlack')) : (state.settings.repeat?t('repeatOnHit'):t('takeTurns'))"/>
+      :subtitle="data.game==='chess' ? (state.human==='w'?t('playWhite'):t('playBlack')) : data.game==='battleship' ? (state.settings.repeat?t('repeatOnHit'):t('takeTurns')) : t(data.game==='solitaire'?'solInstructions':data.game==='minesweeper'?'mineInstructions':'ticInstructions')"/>
     <section class="felt tabletop game-field" :aria-label="t('table')">
-      <HomeControl :session="data"/>
+      <HomeControl :back="newGame" :session="data"/>
+      <a v-if="newGame" class="game-button rules-link" :href="rulesUrl">{{ t('rules') }}</a>
       <Battle v-if="data.game==='battleship'" :key="data.matchId" :data="data" :online="connection==='online'"
         :interactive="canInput" @action="send"/>
+      <Solitaire v-else-if="data.game==='solitaire'" :data="data" :interactive="canInput" @action="send" @restart="newDeal"/>
+      <Minesweeper v-else-if="data.game==='minesweeper'" :data="data" :interactive="canInput" @action="send"/>
+      <TicTacToe v-else-if="data.game==='ticTacToe'" :data="data" :interactive="canInput" @action="send"/>
       <Chess v-else :data="data" :interactive="canInput" @action="send"/>
       <StatusLine>{{ hint }}</StatusLine>
-      <button v-if="bot && data.result.status==='finished'" class="game-button primary" :disabled="pending"
-        @click="write('rematch')">{{ t('rematch') }}</button>
+      <button v-if="data.game==='minesweeper'" class="game-button" :disabled="pending" @click="newDeal">{{ t('newField') }}</button>
+      <button v-else-if="bot && data.game!=='solitaire' && data.result.status==='finished'" class="game-button primary" :disabled="pending"
+        @click="write('rematch')">{{ t(data.game==='minesweeper'?'newField':'rematch') }}</button>
     </section>
   </template>
   <template v-else-if="data">
   <GameHeader game="durak" :subtitle="state && (state.transfer ? t('durakModes') : t('throwInMode'))"/>
   <section class="felt game-field" v-if="state" :aria-label="t('table')">
-    <HomeControl :session="data"/>
+    <HomeControl :back="['ticTacToe','minesweeper','solitaire'].includes(data.game)" :session="data"/>
     <aside class="sidebar">
       <Statistics v-if="data.stats" :stats="data.stats" :bot="bot"/>
       <div class="stock">
@@ -172,7 +187,7 @@ function fan(i,n) {
     <div class="durak-prompt" :class="{'with-actions':bot}">
       <div v-if="bot && (canInput || data.result.status==='finished')" class="durak-actions">
         <button v-if="data.result.status==='finished'" class="game-button primary" :disabled="pending"
-          @click="write('rematch')">{{ t('rematch') }}</button>
+          @click="write('rematch')">{{ t(data.game==='minesweeper'?'newField':'rematch') }}</button>
         <template v-else>
           <button v-if="defending ? staged.length : has(state.phase==='attack'?'attack':'throw_in')" class="game-button primary"
             :disabled="!picked.length && !staged.length" @click="play">

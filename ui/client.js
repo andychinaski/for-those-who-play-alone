@@ -8,6 +8,7 @@ import './styles/components.css';
 import './styles/cards.css';
 import './styles/battleship.css';
 import './styles/chess.css';
+import './styles/new-games.css';
 window.addEventListener('click',unlockAudio,true);
 window.addEventListener('keydown',unlockAudio,true);
 createApp(App).mount('#app');

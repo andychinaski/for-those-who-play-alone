@@ -11,6 +11,8 @@ defineProps({game:String,subtitle:String});
     <span v-if="game" class="game-name">
       <span v-if="game==='battleship'" aria-hidden="true">⚓︎</span>
       <span v-else-if="game==='chess'" aria-hidden="true">♟︎</span>
+      <span v-else-if="game==='ticTacToe'" aria-hidden="true">×○</span>
+      <span v-else-if="game==='minesweeper'" aria-hidden="true">✹</span>
       <img v-else src="../../assets/icons/spade.svg" alt="">{{ t(game) }}
     </span>
     <span v-if="subtitle" class="subtitle">{{ subtitle }}</span>

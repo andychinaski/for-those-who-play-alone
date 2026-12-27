@@ -60,7 +60,7 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
       const both = path === '/api/v1/sessions';
       const asset = staticAsset(path);
       if (!session && !page && !asset && !writable && !both &&
-          !['/','/settings/durak','/settings/battleship','/settings/chess','/api/v1/status','/api/v1/games'].includes(path))
+          !['/','/settings/durak','/settings/battleship','/settings/chess','/settings/ticTacToe','/settings/minesweeper','/settings/solitaire','/api/v1/status','/api/v1/games'].includes(path))
         throw error('NOT_FOUND', 404, 'Unknown route');
       if (!(req.method === 'GET' && !writable || req.method === 'POST' && (writable || both))) {
         res.setHeader('Allow', both ? 'GET, POST' : writable ? 'POST' : 'GET');
@@ -104,7 +104,7 @@ export function httpHandler({ config, key, access, getGame, getStatus, stop }) {
         throw error('FORBIDDEN', 403, 'Invalid control credentials');
       const body = await readJson(req);
       if (!getGame()) throw error('UNAVAILABLE', 503, 'Server is stopping');
-      const browserCreate = both && body?.opponent==='bot' && req.headers.origin===config.url &&
+      const browserCreate = both && ['bot','solo'].includes(body?.opponent) && req.headers.origin===config.url &&
         req.headers['x-gm-control']===undefined && req.headers['x-gm-model']===undefined;
       if (both && !control && !browserCreate) throw error('FORBIDDEN',403,'Invalid control credentials');
       if (path === '/api/v1/stop') {

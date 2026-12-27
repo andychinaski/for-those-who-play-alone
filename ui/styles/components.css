@@ -122,23 +122,55 @@ h1::before,h1::after {
     url('../../assets/icons/diamond.svg') right center/auto 100% no-repeat;
 }
 .menu h1 {height:7.15cqw}
-.catalog {width:91%;display:grid;grid-template-columns:repeat(4,1fr);gap:1.35cqw}
+.catalog {
+  width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) 36px;
+  align-items:center;
+}
+.catalog-viewport {overflow:hidden;min-width:0}
+.catalog-track {display:flex;transition:transform 420ms ease-in-out}
+.catalog-page {
+  flex:0 0 100%;min-width:0;padding:14px;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.35cqw;
+  align-content:start;
+}
+.catalog-arrow {
+  display:grid;place-items:center;width:36px;height:44px;padding:0;
+  color:var(--gold);background:#0b151ae6;border:var(--line);border-radius:var(--pill);cursor:pointer;
+  transition:background 180ms ease,border-color 180ms ease,box-shadow 180ms ease;
+}
+.catalog-arrow span {width:11px;height:11px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:4px}
+.catalog-arrow.previous span {transform:rotate(-135deg);margin-right:0;margin-left:4px}
+.catalog-arrow:disabled {opacity:.3;cursor:default}
+.catalog-arrow:enabled:hover,.catalog-arrow:focus-visible {
+  background:#293036;border-color:var(--gold);box-shadow:0 0 10px #ecc78b65;
+}
 .cover {
   position:relative;isolation:isolate;overflow:hidden;aspect-ratio:.82;
   display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
   border-radius:var(--radius);border:var(--edge);box-shadow:var(--shadow);padding-bottom:1.25cqw;
   color:var(--muted);background:#04080a;
 }
-.cover.available {color:inherit;text-decoration:none}
-.cover.available:hover,.cover.available:focus-visible {border-color:var(--gold)}
+.cover.available {
+  color:inherit;text-decoration:none;
+  transition:transform 180ms ease-out,box-shadow 180ms ease-out,border-color 180ms ease-out;
+}
+.cover.available:hover,.cover.available:focus-visible {
+  z-index:1;transform:scale(1.035);border-color:#ffe8b6;
+  box-shadow:0 0 0 2px var(--gold),0 0 18px #ecc78b80,var(--shadow);
+}
+@media (prefers-reduced-motion:reduce) {
+  .cover.available {transition:none}
+  .cover.available:hover,.cover.available:focus-visible {transform:none}
+  .catalog-track,.catalog-arrow {transition:none}
+}
 .cover>img,.cover::after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 59%;z-index:-2}
 .cover>img {filter:brightness(.63) saturate(.8)}
 .cover::after {content:"";z-index:-1;background:linear-gradient(transparent 46%,#090a0ae8 82%)}
-.cover h2 {font-size:max(18px,2.68cqw);letter-spacing:-.04em}
+.cover h2 {font-size:max(17px,2.4cqw);letter-spacing:-.04em;text-align:center;padding-inline:5px;max-width:100%;overflow-wrap:anywhere}
 .cover small {display:flex;gap:var(--s1);align-items:center}
 .cover small img {width:1.2em}
 .available {color:var(--cream);padding-bottom:var(--s4);border-color:#f5dc9e}
-.available h2 {font-size:var(--title)}
+.available h2 {font-size:max(21px,2.8cqw)}
 .available>img {filter:none;object-position:50% 57%}
 .available::after {background:linear-gradient(transparent 57%,#02190bc9 88%)}
 .ornament {display:flex;align-items:center;gap:.22em;color:var(--gold);font:normal var(--small)/1.4 serif}
@@ -180,9 +212,11 @@ footer::before,footer::after {width:25cqw;opacity:.62}
   .menu h1,.menu .status {margin-block:18px}
   .mast,.menu .mast,.board .mast {height:auto;min-height:56px;flex-wrap:wrap;padding-block:10px}
   .subtitle {order:4;flex-basis:100%;border:0;padding:0}
-  .catalog {grid-template-columns:repeat(2,1fr);gap:12px;max-width:560px}
+  .catalog {grid-template-columns:32px minmax(0,1fr) 32px;max-width:620px}
+  .catalog-page {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px}
+  .catalog-arrow {width:32px;height:40px}
   .cover {padding-bottom:12px}
-  .cover h2 {font-size:clamp(17px,4.6cqw,26px)}
+  .cover h2 {font-size:clamp(16px,4.1cqw,24px)}
   .settings {width:90%}
   .setting {padding-block:12px;gap:8px;grid-template-columns:1fr}
   .setting-option {padding:8px 4px}

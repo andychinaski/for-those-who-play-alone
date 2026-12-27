@@ -12,6 +12,8 @@ const help = [
   'durak: settings {"transfer":true}, attack|throw_in|transfer {"card":"9H"}, defend {"card":"QH","target":1}, take|finish',
   'durak batches: attack|throw_in {"cards":["9H","9D"]}, defend {"defenses":[{"card":"QH","target":1},{"card":"KD","target":2}]}',
   'battleship: settings {"first":"human|model|random","repeat":true}, fire {"cell":"Б4"}',
+  'ticTacToe: settings {"sign":"X|O|random","difficulty":"easy|normal|perfect"}, mark {"cell":"B2"}',
+  'minesweeper and solitaire: solo games, start in browser settings',
   'chess: settings {"color":"white|black|random"}, move {"uci":"e2e4"}',
   'state S | legal S | history S [--limit 1..100]',
   'action S TYPE [--params JSON] --match M --version N [--request-id R]',

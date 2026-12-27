@@ -1,6 +1,6 @@
 <script setup>
 import {t} from '../../localization/index.js';
-import {computed,ref} from 'vue';
+import {computed,ref,onMounted} from 'vue';
 import SettingRow from '../components/SettingRow.vue';
 import StatusLine from '../components/StatusLine.vue';
 import {postGame} from '../requests.js';
@@ -8,21 +8,38 @@ const props = defineProps({transfer:Boolean,game:String});
 const params = new URLSearchParams(location.search);
 const selected = (key,values)=>Math.max(0,values.indexOf(params.get(key)));
 const firstChoices = ['human','model','random'], colorChoices = ['white','black','random'];
-const opponent = ref(0), first = ref(selected('first',firstChoices)), color = ref(selected('color',colorChoices));
+const opponent = ref(params.get('opponent')==='bot'?1:0), first = ref(selected('first',firstChoices)), color = ref(selected('color',colorChoices));
 const repeat = ref(Number(params.get('repeat')==='false')), transferChoice = ref(Number(props.transfer));
-const bot = computed(()=>opponent.value===1);
+const sign=ref(selected('sign',['X','O','random'])), difficulty=ref(params.has('difficulty')?selected('difficulty',['easy','normal','perfect']):1);
+const solo=computed(()=>['minesweeper','solitaire'].includes(props.game));
+const level=ref(selected('level',['beginner','intermediate','expert'])), safe=ref(Number(params.get('safe')==='false'));
+const draw=ref(selected('draw',['1','3'])), passes=ref(selected('passes',['0','1','3'])), undo=ref(Number(params.get('undo')==='false'));
+const bot = computed(()=>solo.value||opponent.value===1);
 const busy = ref(false), error = ref(false);
 let lastStart;
+const saved=ref([]);
+const newGame=computed(()=>['ticTacToe','minesweeper','solitaire'].includes(props.game));
+const resumable=computed(()=>saved.value.filter(s=>s.opponent===(solo.value?'solo':bot.value?'bot':'agent')));
+onMounted(async()=>{
+  if(!newGame.value)return;
+  try{
+    const response=await fetch('/api/v1/sessions');
+    const list=(await response.json()).data.filter(s=>s.game===props.game);
+    const states=await Promise.all(list.map(async s=>(await (await fetch('/api/v1/sessions/'+s.sessionId)).json()).data));
+    saved.value=states.filter(s=>s?.result.status==='active').reverse();
+  }catch{}
+});
 
 async function play() {
+  if(resumable.value.length&&!window.confirm(t('replaceGame')))return;
   busy.value = true;
   error.value = false;
-  const settings = props.game==='battleship' ? {first:firstChoices[first.value],repeat:repeat.value===0} :
-    props.game==='chess' ? {color:colorChoices[color.value]} : {transfer:Boolean(transferChoice.value)};
+  const settings = props.game==='solitaire' ? {draw:[1,3][draw.value],passes:[0,1,3][passes.value],undo:undo.value===0} : props.game==='minesweeper' ? {level:['beginner','intermediate','expert'][level.value],safe:safe.value===0} : props.game==='battleship' ? {first:firstChoices[first.value],repeat:repeat.value===0} :
+    props.game==='ticTacToe' ? {sign:['X','O','random'][sign.value],difficulty:['easy','normal','perfect'][difficulty.value]} : props.game==='chess' ? {color:colorChoices[color.value]} : {transfer:Boolean(transferChoice.value)};
   const key = JSON.stringify(settings);
   if (lastStart?.key!==key) lastStart = {key,requestId:crypto.randomUUID()};
   try {
-    const data = await postGame('',{game:props.game,opponent:'bot',settings,requestId:lastStart.requestId});
+    const data = await postGame('',{game:props.game,opponent:solo.value?'solo':'bot',settings,requestId:lastStart.requestId});
     location.assign(data.viewUrl);
   } catch {
     error.value = true;
@@ -32,11 +49,26 @@ async function play() {
 </script>
 <template>
   <h1>{{ t('rules') }}</h1>
-  <dl class="settings">
+  <div v-if="resumable.length" class="new-game-info"><a v-for="(s,i) in resumable" :key="s.sessionId" :href="s.viewUrl" class="game-button">{{ t('continueGame') }}{{ resumable.length>1?' '+(i+1):'' }}</a></div>
+  <dl v-if="!solo" class="settings">
     <SettingRow :label="t('opponent')" :options="[t('agent'),t('bot')]" :active="opponent"
       interactive @select="opponent=$event"/>
   </dl>
-  <dl v-if="game==='battleship'" class="settings">
+  <dl v-if="game==='solitaire'" class="settings">
+    <SettingRow :label="t('drawCards')" :options="[t('oneCard'),t('threeCards')]" :active="draw" interactive @select="draw=$event"/>
+    <SettingRow :label="t('passes')" :options="[t('unlimited'),'1','3']" :active="passes" interactive @select="passes=$event"/>
+    <SettingRow :label="t('undo')" :options="[t('allowed'),t('disabled')]" :active="undo" interactive @select="undo=$event"/>
+    <SettingRow :label="t('deck')" :options="['52']"/>
+    <SettingRow :label="t('moveMethod')" :options="[t('solInstructions')]"/>
+  </dl>
+  <dl v-else-if="game==='minesweeper'" class="settings">
+    <SettingRow :label="t('difficulty')" :options="[t('beginner'),t('intermediate'),t('expert')]" :active="level" interactive @select="level=$event"/>
+    <SettingRow :label="t('grid')" :options="[['9 × 9 · 10','16 × 16 · 40','30 × 16 · 99'][level]+' '+t('mineCount')]"/>
+    <SettingRow :label="t('safeLeft')" :options="[String([71,216,381][level])]"/>
+    <SettingRow :label="t('firstMove')" :options="[t('safeArea'),t('safeCell')]" :active="safe" interactive @select="safe=$event"/>
+    <SettingRow :label="t('moveMethod')" :options="[t('mineControls')]"/>
+  </dl>
+  <dl v-else-if="game==='battleship'" class="settings">
     <SettingRow :label="t('firstMove')" :options="[t('you'),t('agent'),t('randomChoice')]"
       :alternate-options="[null,t('bot')]" :alternate="bot"
       :active="first" :interactive="bot" @select="first=$event"/>
@@ -45,6 +77,13 @@ async function play() {
     <SettingRow :label="t('grid')" :options="[t('gridSize')]"/>
     <SettingRow :label="t('fleet')" :options="[t('fleetSize')]"/>
     <SettingRow :label="t('placement')" :options="[t('placementRules')]"/>
+  </dl>
+  <dl v-else-if="game==='ticTacToe'" class="settings">
+    <SettingRow :label="t('yourSign')" :options="['X','O',t('randomChoice')]" :active="sign" :interactive="bot" @select="sign=$event"/>
+    <SettingRow v-if="bot" :label="t('difficulty')" :options="[t('easy'),t('normal'),t('perfect')]" :active="difficulty" interactive @select="difficulty=$event"/>
+    <SettingRow :label="t('grid')" :options="['3 × 3']"/>
+    <SettingRow :label="t('firstMove')" :options="[sign===0?t('you')+' · X':sign===1?t(bot?'bot':'agent')+' · X':'X']"/>
+    <SettingRow :label="t('moveMethod')" :options="[t('ticInstructions')]"/>
   </dl>
   <dl v-else-if="game==='chess'" class="settings">
     <SettingRow :label="t('yourColor')" :options="[t('white'),t('black'),t('randomChoice')]"
