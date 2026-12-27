@@ -1,6 +1,8 @@
 export default {
+  "undoSetting":"Отмена хода","undoDisabled":"Запрещена","solMove":"Перемещение карты",
+  "mineTotal":"Мины","mineCell":"Мина","wrongFlag":"Ошибочный флаг","mineScroll":"Прокрутите поле горизонтально, чтобы увидеть все клетки",
   "solSettings":"Настройки косынки","emptyColumns":"Пустые столбцы","kingsOnly":"Только короли","anyCard":"Любая карта","autoFinish":"Автосбор","solControls":"Нажимайте или перетаскивайте карты. Когда партия точно может завершиться, появится автосбор.",
-  "ticColumns":"АБВ","mineCount":"мин","mineControls":"ЛКМ — открыть, ПКМ — флаг","draw":"Сдача","mark":"Знак",
+  "ticColumns":"АБВ","mineCount":"мин","mineControls":"ЛКМ — открыть, ПКМ или долгое нажатие — флаг","draw":"Сдача","mark":"Знак",
   "continueGame":"Продолжить","replaceGame":"Начать новую партию?","newField":"Новое поле",
   "drawCards":"Сдача из колоды","oneCard":"По одной","threeCards":"По три","passes":"Проходы колоды","undo":"Отменить ход","allowed":"Разрешена","solInstructions":"Соберите масти от туза до короля","movesCount":"Ходы","bases":"Базы","waste":"Сброс","emptyColumn":"Пустой столбец","restart":"Сначала","newDeal":"Новая раздача",
   "beginner":"Новичок","intermediate":"Любитель","expert":"Эксперт","safeArea":"Безопасная область","safeCell":"Только клетка","mineInstructions":"Откройте все безопасные клетки","minesLeft":"Мины − флаги","safeLeft":"Осталось открыть","mineLost":"Мина взорвалась","open":"Открыть","flag":"Флаг","closed":"Закрыто",

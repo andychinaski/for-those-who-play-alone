@@ -15,6 +15,11 @@ function describe({type,card,target,cell,result,size,uci,reason,check}) {
   if (type==='ready') return t('fleetReady');
   if (type==='fire') return navalLabel(coordinate(cell))+' · '+t(shotResults[result],{size});
   if (type==='mark') return cell;
+  if (data.value.game==='solitaire' && type==='transfer') return t('solMove');
+  if (data.value.game==='minesweeper' && ['open','flag'].includes(type)) {
+    const width=data.value.state.width;
+    return t(type)+' · '+(Math.floor(cell/width)+1)+', '+(cell%width+1);
+  }
   if (['open','flag','draw','undo','restart','autoFinish'].includes(type)) return t(type)+(cell===undefined?'':' · '+(cell+1));
   if (type==='move') return uci+(reason==='mate'?' #':check?' +':'');
   const rank = card?.slice(0,-1);

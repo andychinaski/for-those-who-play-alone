@@ -1,6 +1,8 @@
 export default {
+  "undoSetting":"Undo moves","undoDisabled":"Disabled","solMove":"Move card",
+  "mineTotal":"Mines","mineCell":"Mine","wrongFlag":"Incorrect flag","mineScroll":"Scroll the field horizontally to see every cell",
   "solSettings":"Solitaire settings","emptyColumns":"Empty columns","kingsOnly":"Kings only","anyCard":"Any card","autoFinish":"Auto-complete","solControls":"Click or drag a card to move it. When only guaranteed moves remain, auto-complete becomes available.",
-  "ticColumns":"ABC","mineCount":"mines","mineControls":"Click to open, right click to flag","draw":"Draw","mark":"Mark",
+  "ticColumns":"ABC","mineCount":"mines","mineControls":"Left-click to open, right-click or long-press to flag","draw":"Draw","mark":"Mark",
   "continueGame":"Continue","replaceGame":"Start a new game?","newField":"New field",
   "drawCards":"Draw","oneCard":"One card","threeCards":"Three cards","passes":"Stock passes","undo":"Undo","allowed":"Allowed","solInstructions":"Build each suit from ace to king","movesCount":"Moves","bases":"Foundations","waste":"Waste","emptyColumn":"Empty column","restart":"Restart","newDeal":"New deal",
   "beginner":"Beginner","intermediate":"Intermediate","expert":"Expert","safeArea":"Safe area","safeCell":"Safe cell","mineInstructions":"Open every safe cell","minesLeft":"Mines − flags","safeLeft":"Safe cells left","mineLost":"Mine exploded","open":"Open","flag":"Flag","closed":"Closed",

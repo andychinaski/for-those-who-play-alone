@@ -124,13 +124,14 @@ function fan(i,n) {
       <Battle v-if="data.game==='battleship'" :key="data.matchId" :data="data" :online="connection==='online'"
         :interactive="canInput" @action="send"/>
       <Solitaire v-else-if="data.game==='solitaire'" :data="data" :interactive="canInput" @action="send" @restart="newDeal"/>
-      <Minesweeper v-else-if="data.game==='minesweeper'" :data="data" :interactive="canInput" @action="send"/>
+      <Minesweeper v-else-if="data.game==='minesweeper'" :data="data" :interactive="canInput" :restartable="connection==='online'&&!pending" @action="send" @restart="newDeal"/>
       <TicTacToe v-else-if="data.game==='ticTacToe'" :data="data" :interactive="canInput" @action="send"/>
       <Chess v-else :data="data" :interactive="canInput" @action="send"/>
       <StatusLine>{{ hint }}</StatusLine>
-      <button v-if="data.game==='minesweeper'" class="game-button" :disabled="pending" @click="newDeal">{{ t('newField') }}</button>
-      <button v-else-if="bot && data.game!=='solitaire' && data.result.status==='finished'" class="game-button primary" :disabled="pending"
-        @click="write('rematch')">{{ t(data.game==='minesweeper'?'newField':'rematch') }}</button>
+      <button v-if="bot && !['solitaire','minesweeper'].includes(data.game) &&
+          (['chess','ticTacToe'].includes(data.game)||data.result.status==='finished')"
+        class="game-button primary" :class="{'stable-rematch-hidden':data.result.status!=='finished'}"
+        :disabled="pending||data.result.status!=='finished'" @click="write('rematch')">{{ t('rematch') }}</button>
     </section>
   </template>
   <template v-else-if="data">
