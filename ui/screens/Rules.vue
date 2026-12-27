@@ -2,6 +2,7 @@
 import {t} from '../../localization/index.js';
 import {computed,ref,onMounted} from 'vue';
 import SettingRow from '../components/SettingRow.vue';
+import Card from '../components/Card.vue';
 import StatusLine from '../components/StatusLine.vue';
 import {postGame} from '../requests.js';
 const props = defineProps({transfer:Boolean,game:String});
@@ -14,6 +15,7 @@ const sign=ref(selected('sign',['X','O','random'])), difficulty=ref(params.has('
 const solo=computed(()=>['minesweeper','solitaire'].includes(props.game));
 const level=ref(selected('level',['beginner','intermediate','expert'])), safe=ref(Number(params.get('safe')==='false'));
 const draw=ref(selected('draw',['1','3'])), passes=ref(selected('passes',['0','1','3'])), undo=ref(Number(params.get('undo')==='false'));
+const emptyColumns=ref(Number(params.get('emptyColumns')==='true'));
 const bot = computed(()=>solo.value||opponent.value===1);
 const busy = ref(false), error = ref(false);
 let lastStart;
@@ -34,7 +36,7 @@ async function play() {
   if(resumable.value.length&&!window.confirm(t('replaceGame')))return;
   busy.value = true;
   error.value = false;
-  const settings = props.game==='solitaire' ? {draw:[1,3][draw.value],passes:[0,1,3][passes.value],undo:undo.value===0} : props.game==='minesweeper' ? {level:['beginner','intermediate','expert'][level.value],safe:safe.value===0} : props.game==='battleship' ? {first:firstChoices[first.value],repeat:repeat.value===0} :
+  const settings = props.game==='solitaire' ? {draw:[1,3][draw.value],passes:[0,1,3][passes.value],undo:undo.value===0,emptyColumns:emptyColumns.value===1} : props.game==='minesweeper' ? {level:['beginner','intermediate','expert'][level.value],safe:safe.value===0} : props.game==='battleship' ? {first:firstChoices[first.value],repeat:repeat.value===0} :
     props.game==='ticTacToe' ? {sign:['X','O','random'][sign.value],difficulty:['easy','normal','perfect'][difficulty.value]} : props.game==='chess' ? {color:colorChoices[color.value]} : {transfer:Boolean(transferChoice.value)};
   const key = JSON.stringify(settings);
   if (lastStart?.key!==key) lastStart = {key,requestId:crypto.randomUUID()};
@@ -48,19 +50,27 @@ async function play() {
 }
 </script>
 <template>
-  <h1>{{ t('rules') }}</h1>
+  <h1>{{ t(game==='solitaire'?'solSettings':'rules') }}</h1>
   <div v-if="resumable.length" class="new-game-info"><a v-for="(s,i) in resumable" :key="s.sessionId" :href="s.viewUrl" class="game-button">{{ t('continueGame') }}{{ resumable.length>1?' '+(i+1):'' }}</a></div>
   <dl v-if="!solo" class="settings">
     <SettingRow :label="t('opponent')" :options="[t('agent'),t('bot')]" :active="opponent"
       interactive @select="opponent=$event"/>
   </dl>
-  <dl v-if="game==='solitaire'" class="settings">
-    <SettingRow :label="t('drawCards')" :options="[t('oneCard'),t('threeCards')]" :active="draw" interactive @select="draw=$event"/>
-    <SettingRow :label="t('passes')" :options="[t('unlimited'),'1','3']" :active="passes" interactive @select="passes=$event"/>
-    <SettingRow :label="t('undo')" :options="[t('allowed'),t('disabled')]" :active="undo" interactive @select="undo=$event"/>
-    <SettingRow :label="t('deck')" :options="['52']"/>
-    <SettingRow :label="t('moveMethod')" :options="[t('solInstructions')]"/>
-  </dl>
+  <div v-if="game==='solitaire'" class="solitaire-setup">
+    <dl class="settings solitaire-settings">
+      <SettingRow :label="t('drawCards')" :options="[t('oneCard'),t('threeCards')]" :active="draw" interactive @select="draw=$event"/>
+      <SettingRow :label="t('passes')" :options="[t('unlimited'),'1','3']" :active="passes" interactive @select="passes=$event"/>
+      <SettingRow :label="t('undo')" :options="[t('allowed'),t('disabled')]" :active="undo" interactive @select="undo=$event"/>
+      <SettingRow :label="t('emptyColumns')" :options="[t('kingsOnly'),t('anyCard')]" :active="emptyColumns" interactive @select="emptyColumns=$event"/>
+    </dl>
+    <aside class="solitaire-guide">
+      <div aria-hidden="true" class="solitaire-guide-cards"><Card card="AS" compact/><Card card="AH" compact/><Card card="AC" compact/></div>
+      <h2>{{ t('solitaire') }}</h2>
+      <p class="solitaire-deck-label">{{ t('deck') }} · 52</p>
+      <p>{{ t('solInstructions') }}</p>
+      <small>{{ t('solControls') }}</small>
+    </aside>
+  </div>
   <dl v-else-if="game==='minesweeper'" class="settings">
     <SettingRow :label="t('difficulty')" :options="[t('beginner'),t('intermediate'),t('expert')]" :active="level" interactive @select="level=$event"/>
     <SettingRow :label="t('grid')" :options="[['9 × 9 · 10','16 × 16 · 40','30 × 16 · 99'][level]+' '+t('mineCount')]"/>

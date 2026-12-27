@@ -6,6 +6,129 @@
 .tic-grid svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.tic-grid line{stroke:#df9d67;stroke-width:6;stroke-linecap:round}
 .mine-scroll{max-width:100%;overflow:auto;margin:1rem auto}.mine-grid{display:grid;grid-template-columns:repeat(var(--columns),32px);width:max-content;margin:auto;gap:2px}.mine-cell{width:32px;height:32px;background:#a9b5b2;color:#253631;border:2px outset #ccd4cf;font-weight:bold;font-size:1rem;cursor:pointer}.mine-cell.opened{background:#e2e4d7;border:1px solid #71817a}.mine-cell[data-number="1"]{color:#1750bc}.mine-cell[data-number="2"]{color:#28703b}.mine-cell[data-number="3"]{color:#bb2828}.mine-cell[data-number="4"]{color:#673c9f}.mine-cell.exploded{background:#d54a39}.mine-cell[data-number="wrong"]{color:#b00000}.new-game-info button[aria-pressed="true"]{outline:2px solid #d5bc83}
 [data-theme="minesweeper"]{--base:#132421;--texture:url('../../assets/backgrounds/minesweeper.webp')}
-.solitaire-table{width:min(100%,760px);margin:auto;padding:.5rem}.solitaire-top,.solitaire-columns{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.solitaire-top{margin-bottom:1rem}.sol-slot,.sol-card{padding:0;border:1px solid #bca879;border-radius:5px;background:#1a3b32;color:#e8d4a2;position:relative;width:100%;aspect-ratio:100/144;cursor:pointer;min-width:0}.sol-slot .card,.sol-card .card{width:100%;height:auto;display:block;border-radius:4px}.sol-slot small{position:absolute;bottom:0;right:2px;background:#162e24;padding:1px 3px}.sol-slot.waste .card{position:absolute;top:0;width:80%}.sol-column{min-height:60px}.sol-card{display:block;margin-bottom:-104%;pointer-events:auto}.sol-card.face{margin-bottom:-95%}.sol-card:last-child{margin-bottom:0}.sol-card.chosen,.sol-slot.target,.sol-column.target{outline:2px solid #efcc7a}.sol-card:disabled{opacity:1}.solitaire-columns{align-items:start;min-height:180px}
+/* Keep the tableau independent of its tallest pile. Compress concealed cards first. */
+.board[data-theme="solitaire"] .game-field{gap:clamp(8px,1.3cqw,14px);justify-content:flex-start}
+.board[data-theme="solitaire"] .status{width:min(94%,760px);min-height:44px}
+.solitaire-summary{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,760px);
+  margin:0;padding:8px 0;border:var(--line);border-radius:12px;background:#071e17b5;
+  gap:0;font-size:clamp(12px,1.45cqw,16px);color:var(--muted)
+}
+.solitaire-summary>span+span{border-left:var(--line)}
+.solitaire-summary strong{display:block;color:var(--cream);font-size:clamp(16px,2.1cqw,22px)}
+.solitaire-table{
+  --tableau-height:clamp(220px,min(64cqw,57dvh),480px);
+  --sol-top-gap:clamp(12px,3cqw,23px);
+  width:min(100%,760px);margin:0 auto;container-type:inline-size
+}
+.solitaire-top,.solitaire-columns{
+  --sol-gap:clamp(4px,1cqw,9px);--sol-card-width:calc((100cqw - 6 * var(--sol-gap))/7);
+  --sol-card-height:calc(var(--sol-card-width)*1.44);
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--sol-gap)
+}
+.solitaire-top{margin-bottom:var(--sol-top-gap)}
+.sol-slot,.sol-card{
+  appearance:none;padding:0;border:0;border-radius:clamp(4px,1cqw,8px);
+  background:none;color:var(--cream);position:relative;width:100%;height:var(--sol-card-height);
+  min-width:0;cursor:pointer;line-height:1;font:inherit
+}
+.sol-slot{
+  background:#06251b7d;box-shadow:inset 0 0 0 1px #e6cd9980;
+  display:grid;place-items:center;color:#e8d4a2b3;font-size:clamp(16px,3.8cqw,30px)
+}
+.sol-slot .card,.sol-card .card{width:100%;height:auto;display:block;border-radius:inherit}
+.sol-slot small{
+  position:absolute;bottom:3px;right:3px;min-width:1.55em;padding:3px;
+  background:#10251eea;color:var(--cream);border-radius:5px;font-size:clamp(10px,1.6cqw,14px)
+}
+.sol-slot.waste{grid-column:span 2;display:block;background:none;box-shadow:none}
+.sol-slot.waste::before{
+  content:"";position:absolute;inset:0 auto 0 0;width:var(--sol-card-width);
+  border-radius:inherit;box-shadow:inset 0 0 0 1px #e6cd9980;background:#06251b7d
+}
+.sol-slot.waste .card{position:absolute;top:0;width:var(--sol-card-width)}
+.solitaire-columns{
+  height:var(--tableau-height);align-items:start
+}
+.sol-column{
+  --stack-step:min(clamp(7px,2.1cqw,16px),calc((var(--tableau-height) - var(--sol-card-height))/max(1,var(--stack-points))));
+  position:relative;height:100%;min-width:0
+}
+.sol-card{position:absolute;left:0;top:calc(var(--stack-offset)*var(--stack-step));display:block}
+.sol-card.chosen,.sol-slot.target,.sol-column.target .sol-card:last-child,
+.sol-column.target .sol-slot,.sol-slot.waste.chosen .card:last-child{
+  outline:2px solid var(--gold);outline-offset:1px
+}
+.sol-card:focus-visible,.sol-slot:focus-visible{outline:2px solid var(--cream);outline-offset:2px;z-index:1}
+.sol-slot:disabled,.sol-card:disabled{opacity:1;cursor:default}
+.solitaire-actions{width:min(100%,760px);margin:0;min-height:42px;gap:8px;align-items:center}
+.solitaire-actions .game-button{font-size:clamp(13px,1.55cqw,16px)}
+
+.solitaire-setup{
+  display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
+  width:min(92%,900px);gap:clamp(12px,2cqw,22px)
+}
+.solitaire-settings,.solitaire-guide{
+  width:100%;min-width:0;padding:clamp(16px,2.4cqw,27px);
+  background:linear-gradient(155deg,#17392de8,#081b16ea);
+  border:var(--line);border-radius:16px;box-shadow:0 6px 24px #0005
+}
+.solitaire-settings .setting{display:block;padding:0;min-height:0}
+.solitaire-settings .setting+.setting{margin-top:clamp(14px,2cqw,22px)}
+.solitaire-settings .setting::after{display:none}
+.solitaire-settings .setting dt{padding:0 0 7px;font-size:clamp(14px,1.6cqw,18px);color:var(--muted)}
+.solitaire-settings .setting dd{gap:6px}
+.solitaire-settings .setting-option{
+  padding:8px 6px;min-height:44px;border-radius:8px;font-size:clamp(13px,1.6cqw,17px);
+  background:#061b15aa;overflow-wrap:anywhere
+}
+.solitaire-settings .setting-option.active{background:var(--selected)}
+.solitaire-settings .setting-option:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.solitaire-guide{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:9px}
+.solitaire-guide-cards{--card:clamp(38px,6.1cqw,66px);display:flex;align-items:center;justify-content:center;margin:10px 0 14px}
+.solitaire-guide-cards .card:first-child{transform:rotate(-12deg) translateX(24%)}
+.solitaire-guide-cards .card:nth-child(2){z-index:1;transform:translateY(-9%)}
+.solitaire-guide-cards .card:last-child{transform:rotate(12deg) translateX(-24%)}
+.solitaire-guide .solitaire-deck-label{color:var(--gold);font-size:var(--small)}
+.solitaire-guide small{line-height:1.4;margin-top:8px;max-width:28ch}
+.rules[data-theme="solitaire"] h1{height:auto;min-height:clamp(54px,7cqw,76px);margin-bottom:clamp(8px,1.7cqw,18px)}
+.rules[data-theme="solitaire"] .settings-footer{width:min(92%,900px);margin-top:clamp(16px,2.5cqw,25px)}
+.rules[data-theme="solitaire"] .settings-launch{width:min(100%,360px);min-height:46px;font-weight:bold}
+@container (min-width:900px){
+  .board[data-theme="solitaire"] .stage>.felt.game-field{padding-block-start:14px}
+  .solitaire-summary{width:min(62%,660px)}
+  .solitaire-table{--tableau-height:clamp(220px,min(64cqw,calc(100dvh - 490px)),480px)}
+}
+@media (max-height:820px){
+  @container (min-width:900px){
+    .board[data-theme="solitaire"] .stage>.felt.game-field{gap:8px;padding-block-end:16px}
+    .solitaire-summary{padding:4px 0;font-size:13px}
+    .solitaire-summary strong{font-size:18px}
+    .solitaire-table{
+      width:min(100%,620px,calc(100dvh - 120px));--sol-top-gap:12px;
+      --tableau-height:clamp(220px,min(64cqw,calc(100dvh - 408px)),480px)
+    }
+    .solitaire-actions{min-height:36px}
+    .board[data-theme="solitaire"] .status{min-height:36px}
+    .rules[data-theme="solitaire"] .stage>.felt.game-field{padding-block-start:54px}
+    .rules[data-theme="solitaire"] h1{min-height:48px;margin-bottom:12px}
+    .solitaire-settings,.solitaire-guide{padding:20px}
+    .solitaire-settings .setting+.setting{margin-top:14px}
+    .solitaire-guide-cards{--card:52px;margin:4px 0 6px}
+    .solitaire-guide h2{font-size:26px}
+    .solitaire-guide small{max-width:34ch;margin-top:4px}
+    .rules[data-theme="solitaire"] .settings-footer{margin-top:16px}
+  }
+}
+@container (max-width:620px){
+  .solitaire-setup{grid-template-columns:minmax(0,1fr)}
+  .solitaire-guide{padding:14px;gap:6px}
+  .solitaire-guide-cards{display:none}
+  .solitaire-guide small{max-width:48ch;margin-top:0}
+}
+@container (max-width:440px){
+  .solitaire-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:80px}
+  .solitaire-actions .game-button{padding-inline:6px}
+}
 [data-theme="solitaire"]{--base:#132421;--texture:url('../../assets/backgrounds/solitaire.webp')}
 [data-theme="ticTacToe"]{--base:#132421;--texture:url('../../assets/backgrounds/tic-tac-toe.webp')}

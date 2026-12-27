@@ -1,4 +1,5 @@
 export default {
+  "solSettings":"Настройки косынки","emptyColumns":"Пустые столбцы","kingsOnly":"Только короли","anyCard":"Любая карта","autoFinish":"Автосбор","solControls":"Нажимайте или перетаскивайте карты. Когда партия точно может завершиться, появится автосбор.",
   "ticColumns":"АБВ","mineCount":"мин","mineControls":"ЛКМ — открыть, ПКМ — флаг","draw":"Сдача","mark":"Знак",
   "continueGame":"Продолжить","replaceGame":"Начать новую партию?","newField":"Новое поле",
   "drawCards":"Сдача из колоды","oneCard":"По одной","threeCards":"По три","passes":"Проходы колоды","undo":"Отменить ход","allowed":"Разрешена","solInstructions":"Соберите масти от туза до короля","movesCount":"Ходы","bases":"Базы","waste":"Сброс","emptyColumn":"Пустой столбец","restart":"Сначала","newDeal":"Новая раздача",
