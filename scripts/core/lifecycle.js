@@ -36,7 +36,7 @@ export async function request(config,path,deadline,{body,key,model}={}) {
     if (signal.aborted) throw problem('TIMEOUT','Server did not respond',3);
     if (err.code === 'ECONNREFUSED') throw problem('SERVER_UNAVAILABLE','Server is unavailable',3);
     if (!path.startsWith('/api/v1/status?')) throw problem('SERVER_UNAVAILABLE','Could not read server response',3);
-    throw problem('PORT_IN_USE','Could not verify the service on this port',4);
+    throw Object.assign(problem('PORT_IN_USE','Could not verify the service on this port',4),{cause:err});
   }
 }
 async function installFile(dir,name,contents) {
@@ -119,7 +119,12 @@ export async function lifecycle(command,config,deadline) {
     } finally { await log.close(); }
   }
   while (Date.now() < deadline) {
-    current = await probe(config,key,deadline);
+    try { current = await probe(config,key,deadline); }
+    catch (err) {
+      // A child failing initialization may close the listener before replying.
+      if (!child || exitCode === 98 || err.cause?.code !== 'ECONNRESET') throw err;
+      current = null;
+    }
     if (current && !current.pending) return {...current,reused:current.pid !== child?.pid};
     if (spawnError || exitCode !== undefined && exitCode !== 98)
       throw problem('START_FAILED','Server failed to start. See server.log');
